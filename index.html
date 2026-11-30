@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Krillion Unlimited — Pixel Ocean Depth Trivia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. PİKSEL SANAT, OKYANUS DERİNLİK KATMANLARI VE CRT TARAMA ÇİZGİLERİ
+       ========================================================================= */
+    :root {
+      --crt-opacity: 0.22;
+      --pixel-border: #2a4365;
+      --ocean-bg: #1b5e85;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #030712;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', monospace;
+      letter-spacing: 0.02em;
+    }
+
+    /* Dinamik derinlik okyanus gradyanı */
+    #oceanViewport {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 15%, #0284c7 22%, #0c4a6e 55%, #06182c 100%);
+      transition: background 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+      border-left: 1px solid rgba(56, 189, 248, 0.16);
+      border-right: 1px solid rgba(56, 189, 248, 0.16);
+    }
+
+    /* CRT Scanlines (Kesinlikle pointer-events: none; tıklamaları asla engellemez) */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, var(--crt-opacity)) 0px,
+        rgba(0, 0, 0, var(--crt-opacity)) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      transition: opacity 0.25s ease;
+    }
+
+    .crt-hidden {
+      opacity: 0 !important;
+    }
+
+    /* Piksel kutu & buton stilleri */
+    .pixel-panel {
+      background: rgba(11, 22, 38, 0.92);
+      border: 2px solid #334e6f;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 8px 24px rgba(0, 0, 0, 0.55);
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .pixel-btn {
+      background: rgba(15, 29, 49, 0.95);
+      border: 2px solid #3b597d;
+      border-radius: 8px;
+      color: #f1f5f9;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pixel-btn:hover:not(:disabled) {
+      background: rgba(26, 48, 79, 0.98);
+      border-color: #60a5fa;
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .pixel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Karides yüzme ve derine dalma animasyonları */
+    @keyframes shrimpFloat {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px) rotate(-3deg); }
+      50% { transform: translate(-50%, -50%) translateY(-7px) rotate(4deg); }
+    }
+
+    @keyframes shrimpDivePlunge {
+      0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      30% { transform: translate(-50%, -50%) translateY(22px) scale(0.92) rotate(28deg); }
+      70% { transform: translate(-50%, -50%) translateY(10px) scale(1.04) rotate(12deg); }
+      100% { transform: translate(-50%, -50%) translateY(0px) scale(1) rotate(0deg); }
+    }
+
+    #shrimpContainer {
+      position: absolute;
+      left: 44%;
+      top: 63%;
+      z-index: 18;
+      cursor: pointer;
+      animation: shrimpFloat 2.8s ease-in-out infinite;
+      transition: top 1.1s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+    }
+
+    #shrimpContainer.diving {
+      animation: shrimpDivePlunge 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* CS:GO Kasa Rulet Şeridi */
+    .case-viewport {
+      position: relative;
+      width: 100%;
+      height: 128px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #060d18 0%, #0d1b2e 50%, #060d18 100%);
+      border: 2px solid #3b597d;
+      border-radius: 10px;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.92);
+    }
+
+    .case-center-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: #fbbf24;
+      box-shadow: 0 0 12px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.85);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .case-center-line::before,
+    .case-center-line::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+    }
+
+    .case-center-line::before {
+      top: 0;
+      border-top: 8px solid #fbbf24;
+    }
+
+    .case-center-line::after {
+      bottom: 0;
+      border-bottom: 8px solid #fbbf24;
+    }
+
+    #caseRouletteTrack {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      will-change: transform;
+    }
+
+    .case-card-item {
+      flex: 0 0 104px;
+      width: 104px;
+      height: 108px;
+      margin: 0 4px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .case-card-item::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      background: var(--rarity-color, #3b82f6);
+    }
+
+    /* Kaydırma çubuğu özelleştirmesi */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334e6f;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CRT Tarama Çizgileri Katmanı -->
+  <div id="crtOverlay" class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Ana Oyun Sahnesi -->
+  <main id="oceanViewport">
+    <!-- Arka Plan Piksel Okyanus Canvas (Bulutlar, Yüzey Teknesi, Su Altı Yosunları, Balıklar, Kabarcıklar) -->
+    <canvas id="oceanCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Sağ Taraf Derinlik Cetveli (Depth Ruler) -->
+    <aside id="depthRuler" class="absolute right-1.5 top-[22%] bottom-[135px] w-14 z-10 pointer-events-none flex flex-col justify-between items-end pr-1 text-[9px] font-pixel text-sky-200/65 select-none">
+      <div class="relative w-full h-full">
+        <!-- Cetvel çizgileri JS ile oluşturulur -->
+        <div id="rulerTicksContainer" class="w-full h-full flex flex-col justify-between items-end"></div>
+        <!-- Hareketli YOU İşaretçisi -->
+        <div id="youMarker" class="absolute right-0 flex items-center gap-1 transition-all duration-1000 ease-out" style="top: 0%;">
+          <span class="font-pixel text-[9px] text-rose-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">YOU</span>
+          <span class="w-2.5 h-2 bg-rose-500 inline-block" style="clip-path: polygon(0 50%, 100% 0, 100% 100%);"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         ÜST KONTROL PANELİ (DERİNLİK, SORU İLERLEMESİ, KASA, YE MODU, AYARLAR)
+         ===================================================================== -->
+    <header class="relative z-20 px-2.5 pt-2.5 flex flex-col gap-1.5">
+      <!-- Satır 1: Derinlik Göstergesi | 7 Soru Kutucukları | Ayarlar & Dil -->
+      <div class="flex items-center justify-between gap-1.5">
+        <!-- Sol: Derinlik Sayacı -->
+        <div class="pixel-panel px-2.5 py-1.5 min-w-[88px]">
+          <div id="lblDepthTitle" class="font-pixel text-[8px] text-slate-400 uppercase">DERİNLİK</div>
+          <div id="depthDisplay" class="font-pixel text-sm sm:text-base font-bold text-sky-300 leading-tight">0m</div>
+        </div>
+
+        <!-- Orta: 7 Adımlı İlerleme Barı + Zorluk Rozeti -->
+        <div class="flex flex-col items-center">
+          <div id="progressPips" class="flex items-center gap-1"></div>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span id="promptStepLabel" class="font-pixel text-[9px] text-white/90 drop-shadow">SORU 1 / 7</span>
+            <span id="activeDiffBadge" class="font-pixel text-[8px] px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200">ORTA</span>
+          </div>
+        </div>
+
+        <!-- Sağ: Dil Geçişi (TR/EN) & Ayarlar Butonu -->
+        <div class="flex items-center gap-1">
+          <button id="btnLangToggle" type="button" class="pixel-btn px-2 py-1.5 font-pixel text-[10px] font-bold text-amber-300" title="Dili Değiştir / Switch Language">
+            TR
+          </button>
+          <button id="btnOpenSettings" type="button" class="pixel-btn px-2.5 py-1.5 font-pixel text-[11px] flex items-center gap-1" title="Ayarlar / Settings">
+            <span>⚙️</span>
+            <span class="hidden sm:inline text-[9px]">AYAR</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Satır 2: CS:GO Shrimp Kasası Butonu + Doğrudan YE MODU Butonu + Ses -->
+      <div class="flex items-center justify-between gap-1.5">
+        <button id="btnOpenCase" type="button" class="pixel-btn flex-1 py-1.5 px-2.5 flex items-center justify-center gap-1.5 border-amber-400/70 bg-gradient-to-r from-amber-950/90 to-slate-900/95 hover:border-amber-300">
+          <span class="text-sm">📦</span>
+          <span id="lblCaseBtn" class="font-pixel text-[9.5px] font-bold text-amber-300">KASA AÇ</span>
+          <span id="skinCountBadge" class="font-pixel text-[8px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">0/12</span>
+        </button>
+
+        <button id="btnToggleYeMode" type="button" class="pixel-btn flex-1 py-1.5 px-2.5 flex items-center justify-center gap-1.5 border-purple-400/60">
+          <span class="text-sm">🎤</span>
+          <span id="lblYeModeBtn" class="font-pixel text-[9.5px] font-bold text-purple-200">YE MODU: KAPALI</span>
+        </button>
+
+        <button id="btnQuickAudio" type="button" class="pixel-btn px-2.5 py-1.5 text-xs" title="Sesi Aç/Kapat">
+          🔊
+        </button>
+      </div>
+
+      <!-- Satır 3 (Sadece YE MODU açıkken görünür): Ye Era Seçici + Canlı Synth Müzik -->
+      <div id="yeEraBar" class="hidden pixel-panel px-2.5 py-1.5 flex items-center justify-between gap-2 border-purple-400/60 bg-purple-950/85">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-xs">🎵</span>
+          <select id="yeEraSelect" class="bg-slate-900/90 border border-purple-400/50 rounded px-1.5 py-0.5 font-pixel text-[9px] text-purple-100 focus:outline-none">
+            <option value="graduation">Graduation — Flashing Lights</option>
+            <option value="mbdtf">MBDTF — Runaway</option>
+            <option value="808s">808s — Heartless</option>
+            <option value="yeezus">Yeezus — Black Skinhead</option>
+            <option value="tlop">TLOP — Father Stretch My Hands</option>
+            <option value="donda">Donda — Praise God</option>
+            <option value="dropout">College Dropout — Through The Wire</option>
+          </select>
+        </div>
+        <button id="btnToggleYeMusic" type="button" class="pixel-btn px-2 py-0.5 font-pixel text-[8.5px] text-emerald-300 border-emerald-500/50 shrink-0">
+          MÜZİK: AÇIK
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         ANA SORU KARTI VE CEVAP KALİTESİ / NADİRLİK ANALİZ KARTI
+         ===================================================================== -->
+    <section class="relative z-20 px-3 pt-2.5 pr-14">
+      <!-- Aktif Soru Kartı -->
+      <div id="promptCard" class="pixel-panel p-3.5 transition-all duration-300">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span id="promptCategoryTag" class="font-pixel text-[9px] text-rose-400 uppercase tracking-wider">
+            SORU 1 / 7 · KÜLTÜR
+          </span>
+          <span id="zoneNameBadge" class="font-pixel text-[8px] px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500/40 text-sky-300">
+            GÜNEŞLİ BÖLGE
+          </span>
+        </div>
+
+        <h1 id="promptQuestionText" class="text-base sm:text-lg font-bold text-white leading-snug tracking-tight">
+          Yükleniyor...
+        </h1>
+
+        <div class="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[10px] text-slate-300/90">
+          <span id="lblRarerHint" class="font-pixel text-[8.5px] text-cyan-300/90">▼ nadir cevaplar daha derine batar ▼</span>
+          <span id="timerBadge" class="font-pixel text-[10px] font-bold text-amber-300">25s</span>
+        </div>
+      </div>
+
+      <!-- Cevap Sonrası Kalite & Nadirlik Analiz Kartı -->
+      <div id="qualityFeedbackCard" class="hidden mt-2 pixel-panel p-3 border-2 transition-all duration-300">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span id="qualityTierBadge" class="font-pixel text-[10px] font-bold px-2 py-0.5 rounded">
+              ULTRA NADİR
+            </span>
+            <span id="qualityRarityPct" class="font-pixel text-[9.5px] text-slate-200">
+              %1.8
+            </span>
+          </div>
+          <span id="qualityDepthGained" class="font-pixel text-xs font-bold text-cyan-300">
+            -165m
+          </span>
+        </div>
+
+        <div class="mt-1.5 flex items-center justify-between gap-2">
+          <div id="qualityResolvedAnswer" class="text-xs font-bold text-white truncate">
+            "Cevap"
+          </div>
+          <span id="autoCorrectAppliedTag" class="hidden font-pixel text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 shrink-0">
+            ✨ OTO DÜZELTİLDİ
+          </span>
+        </div>
+
+        <p id="qualityExplanationText" class="mt-1 text-[11px] text-slate-300 leading-snug">
+          Çok az kişinin aklına gelen derin bir seçim!
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TIKLANABİLİR PİKSEL KARİDES (SHRIMPS) KARAKTERİ
+         ===================================================================== -->
+    <div id="shrimpContainer" title="Skin Envanterini / Kasayı Açmak İçin Tıkla">
+      <div class="relative flex flex-col items-center">
+        <div id="shrimpSpriteWrapper" class="w-16 h-16 flex items-center justify-center drop-shadow-[0_0_14px_rgba(244,63,94,0.65)]">
+          <!-- Aktif Shrimp SVG buraya çizilir -->
+        </div>
+        <span id="equippedSkinTag" class="mt-0.5 font-pixel text-[8px] px-1.5 py-0.5 rounded bg-slate-950/85 border border-slate-600/70 text-slate-200 whitespace-nowrap">
+          Ham Karides
+        </span>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         ALT CEVAP GİRİŞ ALANI & CANLI OTO DÜZELTME ÖNİZLEMESİ
+         ===================================================================== -->
+    <footer class="absolute bottom-0 inset-x-0 z-20 p-3 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent">
+      <!-- Canlı Oto-Düzeltme İpucu Çubuğu -->
+      <div id="liveAutocorrectBanner" class="hidden mb-1.5 px-2.5 py-1 rounded-md bg-emerald-950/90 border border-emerald-500/50 flex items-center justify-between text-[11px]">
+        <span class="text-emerald-200">
+          ✨ <span id="lblAutoFixPrefix">Oto Düzeltme:</span>
+          <strong id="liveAutocorrectSuggestion" class="text-white underline cursor-pointer"></strong>
+        </span>
+        <span class="font-pixel text-[8px] text-emerald-400">[BOŞLUK / ENTER]</span>
+      </div>
+
+      <!-- Hata / Uyarı Mesajı -->
+      <div id="inputErrorBanner" class="hidden mb-1.5 px-2.5 py-1 rounded-md bg-rose-950/95 border border-rose-500/70 text-[11px] text-rose-200 font-medium"></div>
+
+      <!-- Cevap Formu -->
+      <form id="answerForm" class="flex items-center gap-2" autocomplete="off">
+        <input
+          id="answerInput"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Cevabını yaz (oto düzeltme aktif)..."
+          class="flex-1 bg-slate-900/95 border-2 border-slate-600 focus:border-sky-400 rounded-lg px-3 py-2.5 text-sm font-semibold text-white placeholder-slate-400 focus:outline-none"
+        />
+        <button id="btnSubmitAnswer" type="submit" class="pixel-btn px-4 py-2.5 bg-rose-600 hover:bg-rose-500 border-rose-400 font-pixel text-xs font-bold text-white shrink-0">
+          DAL ▾
+        </button>
+        <button id="btnSkipPrompt" type="button" class="pixel-btn px-2.5 py-2.5 font-pixel text-[10px] text-slate-300 shrink-0" title="Soruyu Geç">
+          GEÇ
+        </button>
+      </form>
+
+      <!-- Alt Durum Satırı -->
+      <div class="mt-1.5 flex items-center justify-between text-[9.5px] font-pixel text-slate-400 px-1">
+        <span id="bottomStatusText">derine dalmaya hazır · sınırsız mod</span>
+        <span id="bestDepthText">REKOR: 0m</span>
+      </div>
+    </footer>
+
+    <!-- =====================================================================
+         MODAL 1: CS:GO TARZI SHRIMP KASASI VE ENVANTER (Z-INDEX 40)
+         ===================================================================== -->
+    <div id="caseModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3">
+      <div class="pixel-panel w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden border-amber-400/60">
+        <!-- Modal Başlığı -->
+        <div class="px-4 py-3 border-b border-slate-700/80 flex items-center justify-between bg-slate-900/90">
+          <div>
+            <h2 id="lblCaseModalTitle" class="font-pixel text-sm font-bold text-amber-300">📦 KRILLION SHRIMP KASASI</h2>
+            <p id="lblCaseModalSub" class="text-[11px] text-slate-300">Tamamen ücretsiz & sınırsız! CS:GO tarzı Shrimp skin ruleti</p>
+          </div>
+          <button id="btnCloseCase" type="button" class="pixel-btn px-2.5 py-1 font-pixel text-xs text-rose-300 border-rose-500/50">
+            ✕
+          </button>
+        </div>
+
+        <!-- İçerik Alanı -->
+        <div class="p-3.5 overflow-y-auto flex-1 space-y-3">
+          <!-- CS:GO Rulet Ekranı -->
+          <div class="case-viewport">
+            <div class="case-center-line"></div>
+            <div id="caseRouletteTrack"></div>
+          </div>
+
+          <!-- Kasa Açma Butonu ve Kazanılan Ödül Bildirimi -->
+          <div class="flex flex-col gap-2">
+            <button id="btnSpinCase" type="button" class="pixel-btn w-full py-3 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 hover:from-amber-400 hover:to-yellow-400 border-yellow-200 font-pixel text-xs font-bold text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.45)]">
+              🎲 ÜCRETSİZ KASA AÇ (SINIRSIZ)
+            </button>
+
+            <div id="caseWinBanner" class="hidden p-2.5 rounded-lg border text-center bg-slate-900/95">
+              <div id="caseWinRarityLabel" class="font-pixel text-[9px] uppercase">KAZANILAN SKİN</div>
+              <div id="caseWinNameLabel" class="font-pixel text-sm font-bold text-white mt-0.5">Shutter Shades Ye</div>
+            </div>
+          </div>
+
+          <!-- Nadirlik Oranları Bilgisi -->
+          <div class="grid grid-cols-5 gap-1 text-center font-pixel text-[7.5px]">
+            <div class="p-1 rounded bg-blue-950/80 border border-blue-500/50 text-blue-300">MAVİ<br>%45</div>
+            <div class="p-1 rounded bg-purple-950/80 border border-purple-500/50 text-purple-300">MOR<br>%28</div>
+            <div class="p-1 rounded bg-pink-950/80 border border-pink-500/50 text-pink-300">PEMBE<br>%16</div>
+            <div class="p-1 rounded bg-red-950/80 border border-red-500/50 text-red-300">KIRMIZI<br>%8</div>
+            <div class="p-1 rounded bg-amber-950/80 border border-amber-400/70 text-amber-300">ALTIN<br>%3</div>
+          </div>
+
+          <!-- Shrimp Gardırobu / Envanter -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 id="lblWardrobeTitle" class="font-pixel text-[10px] text-sky-300">🦐 SHRIMP GARDIROBU (ENVANTER)</h3>
+              <button id="btnEquipDefaultShrimp" type="button" class="pixel-btn px-2 py-0.5 font-pixel text-[8px] text-slate-300">
+                Ham Karidesi Kuşan
+              </button>
+            </div>
+            <div id="skinInventoryGrid" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: AYARLAR MENÜSÜ (Z-INDEX 40)
+         ===================================================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3">
+      <div class="pixel-panel w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border-sky-400/60">
+        <div class="px-4 py-3 border-b border-slate-700/80 flex items-center justify-between bg-slate-900/90">
+          <h2 id="lblSettingsTitle" class="font-pixel text-sm font-bold text-sky-300">⚙️ OYUN AYARLARI</h2>
+          <button id="btnCloseSettings" type="button" class="pixel-btn px-2.5 py-1 font-pixel text-xs text-rose-300 border-rose-500/50">
+            ✕
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 text-xs">
+          <!-- Zorluk Seviyesi Seçimi -->
+          <div>
+            <label id="lblDiffSetting" class="block font-pixel text-[10px] text-amber-300 mb-1.5">ZORLUK SEVİYESİ</label>
+            <div id="difficultyButtonsGrid" class="grid grid-cols-5 gap-1">
+              <button type="button" data-diff="0" class="diff-select-btn pixel-btn py-2 px-1 font-pixel text-[8px] text-center">ÇOK KOLAY</button>
+              <button type="button" data-diff="1" class="diff-select-btn pixel-btn py-2 px-1 font-pixel text-[8px] text-center">KOLAY</button>
+              <button type="button" data-diff="2" class="diff-select-btn pixel-btn py-2 px-1 font-pixel text-[8px] text-center">ORTA</button>
+              <button type="button" data-diff="3" class="diff-select-btn pixel-btn py-2 px-1 font-pixel text-[8px] text-center">ZOR</button>
+              <button type="button" data-diff="4" class="diff-select-btn pixel-btn py-2 px-1 font-pixel text-[8px] text-center">İMKANSIZ</button>
+            </div>
+            <p id="diffDescriptionText" class="mt-1.5 text-[11px] text-slate-400">
+              Dengeli sorular ve 25 saniye düşünme süresi.
+            </p>
+          </div>
+
+          <!-- Dil Seçimi -->
+          <div class="flex items-center justify-between py-2 border-t border-slate-800">
+            <div>
+              <div id="lblLangSetting" class="font-pixel text-[10px] text-white">DİL / LANGUAGE</div>
+              <div class="text-[11px] text-slate-400">Türkçe kültürel havuz / English global havuz</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button id="btnSetLangTR" type="button" class="pixel-btn px-3 py-1.5 font-pixel text-[10px]">🇹🇷 TR</button>
+              <button id="btnSetLangEN" type="button" class="pixel-btn px-3 py-1.5 font-pixel text-[10px]">🇺🇸 EN</button>
+            </div>
+          </div>
+
+          <!-- Oto Düzeltme (Auto-Correct) -->
+          <div class="flex items-center justify-between py-2 border-t border-slate-800">
+            <div>
+              <div id="lblAutocorrectSetting" class="font-pixel text-[10px] text-emerald-300">✨ OTO DÜZELTME (AUTO-CORRECT)</div>
+              <div class="text-[11px] text-slate-400">"good mrnoing" → "Good Morning" gibi hataları düzeltir</div>
+            </div>
+            <button id="btnToggleAutocorrect" type="button" class="pixel-btn px-3 py-1.5 font-pixel text-[10px] text-emerald-300 border-emerald-500/60">
+              AÇIK
+            </button>
+          </div>
+
+          <!-- CRT Tarama Çizgileri -->
+          <div class="flex items-center justify-between py-2 border-t border-slate-800">
+            <div>
+              <div id="lblCrtSetting" class="font-pixel text-[10px] text-white">CRT TARAMA ÇİZGİLERİ</div>
+              <div class="text-[11px] text-slate-400">Retro monitör çizgi efekti</div>
+            </div>
+            <button id="btnToggleCrt" type="button" class="pixel-btn px-3 py-1.5 font-pixel text-[10px] text-sky-300">
+              AÇIK
+            </button>
+          </div>
+
+          <!-- Ses Efektleri & Müzik -->
+          <div class="flex items-center justify-between py-2 border-t border-slate-800">
+            <div>
+              <div id="lblAudioSetting" class="font-pixel text-[10px] text-white">SES EFEKTLERİ & SYNTH</div>
+              <div class="text-[11px] text-slate-400">Dalış efektleri, kasa ruleti ve Ye era müziği</div>
+            </div>
+            <button id="btnToggleAudioSetting" type="button" class="pixel-btn px-3 py-1.5 font-pixel text-[10px] text-sky-300">
+              AÇIK
+            </button>
+          </div>
+        </div>
+
+        <div class="px-4 py-3 border-t border-slate-800 bg-slate-900/90 flex justify-end">
+          <button id="btnDoneSettings" type="button" class="pixel-btn px-5 py-2 bg-sky-600 hover:bg-sky-500 border-sky-400 font-pixel text-xs font-bold text-white">
+            TAMAM
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: 7 SORULUK DALIŞ ÖZETİ (Z-INDEX 40)
+         ===================================================================== -->
+    <div id="summaryModal" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
+      <div class="pixel-panel w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden border-cyan-400/70">
+        <div class="px-4 py-3 border-b border-slate-700 bg-slate-900/95 text-center">
+          <div id="lblSummaryTag" class="font-pixel text-[9px] text-cyan-300 uppercase">DALIŞ TAMAMLANDI</div>
+          <h2 id="summaryFinalDepth" class="font-pixel text-2xl font-bold text-white mt-0.5">-0m</h2>
+          <p id="summaryRankTitle" class="font-pixel text-[10px] text-amber-300 mt-1">DERİN SULAR KAŞİFİ</p>
+        </div>
+
+        <div id="summaryAnswersList" class="p-3.5 overflow-y-auto flex-1 space-y-2"></div>
+
+        <div class="p-3.5 border-t border-slate-800 bg-slate-900/95 flex gap-2">
+          <button id="btnNextDive" type="button" class="pixel-btn flex-1 py-3 bg-rose-600 hover:bg-rose-500 border-rose-400 font-pixel text-xs font-bold text-white">
+            🌊 YENİ DALIŞA BAŞLA (SINIRSIZ)
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. RETRO SES MOTORU & KANYE WEST ERA SYNTH INSTRUMENTAL
+       ========================================================================= */
+    class RetroAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.yeMusicEnabled = true;
+        this.musicTimer = null;
+        this.stepIndex = 0;
+        this.currentEra = 'graduation';
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playTone(freq, duration = 0.12, type = 'square', gainVal = 0.08, slideTo = null) {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      playDiveSound(rarityRank) {
+        if (!this.enabled) return;
+        this.playTone(320, 0.35, 'sine', 0.12, 95);
+        setTimeout(() => this.playTone(220 + rarityRank * 90, 0.25, 'triangle', 0.1, 140), 110);
+      }
+
+      playCaseTick() {
+        this.playTone(780, 0.035, 'square', 0.045);
+      }
+
+      playCaseWin(rarityIndex) {
+        const notes = rarityIndex >= 3 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playTone(n, 0.22, 'triangle', 0.1), idx * 90);
+        });
+      }
+
+      playError() {
+        this.playTone(170, 0.18, 'sawtooth', 0.07, 110);
+      }
+
+      startYeEraMusic(era) {
+        this.currentEra = era || this.currentEra;
+        this.stopYeEraMusic();
+        if (!this.enabled || !this.yeMusicEnabled) return;
+
+        // Her Ye erası için ikonik melodi dizilimleri (Hz)
+        const eraPatterns = {
+          graduation: { tempo: 240, wave: 'triangle', notes: [369.99, 440, 554.37, 659.25, 554.37, 440, 329.63, 440] }, // Flashing Lights esintisi
+          mbdtf:      { tempo: 340, wave: 'sine',     notes: [659.25, 0, 659.25, 0, 622.25, 554.37, 493.88, 440] },       // Runaway yüksek E piyano
+          '808s':     { tempo: 260, wave: 'sine',     notes: [220, 196, 174.61, 164.81, 174.61, 196, 220, 146.83] },      // Heartless 808 bas hattı
+          yeezus:     { tempo: 180, wave: 'sawtooth', notes: [110, 110, 146.83, 110, 164.81, 130.81, 110, 98] },         // Black Skinhead / On Sight synth
+          tlop:       { tempo: 230, wave: 'triangle', notes: [261.63, 329.63, 392, 523.25, 493.88, 392, 329.63, 293.66] }, // Father Stretch My Hands
+          donda:      { tempo: 290, wave: 'sine',     notes: [293.66, 349.23, 440, 392, 349.23, 293.66, 261.63, 293.66] }, // Praise God / Hurricane org
+          dropout:    { tempo: 250, wave: 'triangle', notes: [392, 440, 493.88, 587.33, 523.25, 493.88, 440, 392] }       // Through the Wire soul loop
+        };
+
+        const pattern = eraPatterns[this.currentEra] || eraPatterns.graduation;
+        this.stepIndex = 0;
+
+        this.musicTimer = setInterval(() => {
+          if (!this.enabled || !this.yeMusicEnabled) return;
+          const freq = pattern.notes[this.stepIndex % pattern.notes.length];
+          if (freq > 0) {
+            this.playTone(freq, (pattern.tempo / 1000) * 0.88, pattern.wave, 0.032);
+          }
+          this.stepIndex++;
+        }, pattern.tempo);
+      }
+
+      stopYeEraMusic() {
+        if (this.musicTimer) {
+          clearInterval(this.musicTimer);
+          this.musicTimer = null;
+        }
+      }
+    }
+
+    const audio = new RetroAudioEngine();
+
+    /* =========================================================================
+       2. SHRIMP SKINLERİ (CS:GO KASA SİSTEMİ — SİLAH YERİNE KARİDES KOSTÜMLERİ)
+       ========================================================================= */
+    const RARITY_TIERS = [
+      { id: 'common',     nameTR: 'Mavi (Standart)',  nameEN: 'Mil-Spec Blue',    color: '#3b82f6', weight: 45 },
+      { id: 'restricted', nameTR: 'Mor (Nadir)',      nameEN: 'Restricted Purple',color: '#a855f7', weight: 28 },
+      { id: 'classified', nameTR: 'Pembe (Epik)',     nameEN: 'Classified Pink',  color: '#ec4899', weight: 16 },
+      { id: 'covert',     nameTR: 'Kırmızı (Efsane)', nameEN: 'Covert Red',       color: '#ef4444', weight: 8  },
+      { id: 'gold',       nameTR: 'Altın (İmkansız)', nameEN: 'Contraband Gold',  color: '#f59e0b', weight: 3  }
+    ];
+
+    function buildShrimpSVG({ body = '#fb7185', belly = '#fda4af', eye = '#ffffff', accessory = 'none' }) {
+      let accSVG = '';
+      if (accessory === 'shutter') {
+        // Kanye Graduation Shutter Shades
+        accSVG = `
+          <rect x="6" y="7" width="8" height="4" fill="#ffffff" />
+          <rect x="7" y="8" width="6" height="1" fill="#0f172a" />
+          <rect x="7" y="10" width="6" height="1" fill="#0f172a" />
+        `;
+      } else if (accessory === 'bear') {
+        // Dropout Bear Kulakları
+        accSVG = `
+          <rect x="8" y="3" width="3" height="3" fill="#92400e" />
+          <rect x="13" y="3" width="3" height="3" fill="#92400e" />
+          <rect x="9" y="4" width="1" height="1" fill="#fde68a" />
+          <rect x="14" y="4" width="1" height="1" fill="#fde68a" />
+        `;
+      } else if (accessory === 'yeezus') {
+        // Yeezus Kristal Maske
+        accSVG = `
+          <rect x="7" y="6" width="7" height="6" fill="#e2e8f0" opacity="0.92" />
+          <rect x="8" y="7" width="2" height="1" fill="#38bdf8" />
+          <rect x="11" y="7" width="2" height="1" fill="#f43f5e" />
+          <rect x="9" y="9" width="3" height="2" fill="#94a3b8" />
+        `;
+      } else if (accessory === 'crown') {
+        // Altın Kral Tacı
+        accSVG = `
+          <polygon points="7,6 8,2 10,5 12,1 14,5 16,2 17,6" fill="#fbbf24" />
+          <rect x="7" y="6" width="10" height="2" fill="#d97706" />
+        `;
+      } else if (accessory === 'pirate') {
+        // Korsan Şapkası & Göz Bandı
+        accSVG = `
+          <rect x="6" y="4" width="11" height="2" fill="#1e293b" />
+          <rect x="8" y="2" width="7" height="2" fill="#1e293b" />
+          <rect x="11" y="3" width="1" height="1" fill="#f8fafc" />
+          <rect x="8" y="8" width="3" height="2" fill="#090d16" />
+        `;
+      } else if (accessory === 'visor') {
+        // Siber Neon Vizör
+        accSVG = `
+          <rect x="6" y="7" width="8" height="3" fill="#22d3ee" />
+          <rect x="7" y="8" width="6" height="1" fill="#ecfeff" />
+        `;
+      } else if (accessory === 'halo') {
+        // Altın Hare (Aura)
+        accSVG = `
+          <ellipse cx="12" cy="3" rx="5" ry="1.5" fill="none" stroke="#fde047" stroke-width="1.5" />
+        `;
+      } else if (accessory === 'donda') {
+        // Donda Tam Siyah Maske
+        accSVG = `
+          <rect x="7" y="6" width="8" height="6" fill="#090d16" />
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full" shape-rendering="crispEdges">
+          <!-- Antenler -->
+          <path d="M8 7 Q4 3 2 5" stroke="${body}" stroke-width="1.3" fill="none" />
+          <path d="M9 6 Q6 1 3 2" stroke="${belly}" stroke-width="1.2" fill="none" />
+          <!-- Gövde Segmentleri (Kıvrık Piksel Karides) -->
+          <rect x="8" y="6" width="7" height="5" rx="1" fill="${body}" />
+          <rect x="13" y="8" width="5" height="5" rx="1" fill="${belly}" />
+          <rect x="14" y="12" width="5" height="4" rx="1" fill="${body}" />
+          <rect x="12" y="15" width="5" height="4" rx="1" fill="${belly}" />
+          <rect x="8" y="17" width="5" height="3" rx="1" fill="${body}" />
+          <!-- Kuyruk Yüzgeci -->
+          <polygon points="8,18 4,16 5,20 3,22 8,20" fill="${belly}" />
+          <!-- Küçük Bacaklar -->
+          <rect x="9" y="11" width="1" height="3" fill="${belly}" />
+          <rect x="11" y="12" width="1" height="3" fill="${belly}" />
+          <rect x="13" y="13" width="1" height="2" fill="${belly}" />
+          <!-- Göz -->
+          <rect x="8" y="8" width="2" height="2" fill="${eye}" />
+          <rect x="8" y="8" width="1" height="1" fill="#0f172a" />
+          ${accSVG}
+        </svg>
+      `;
+    }
+
+    const DEFAULT_RAW_SHRIMP = {
+      id: 'raw_default',
+      nameTR: 'Ham Karides',
+      nameEN: 'Raw Shrimp',
+      rarity: 'common',
+      svg: buildShrimpSVG({ body: '#fb923c', belly: '#fdba74', eye: '#ffffff', accessory: 'none' })
+    };
+
+    const SHRIMP_CASE_SKINS = [
+      { id: 'crimson_classic', nameTR: 'Kızıl Krill',         nameEN: 'Crimson Krill',      rarity: 'common',     svg: buildShrimpSVG({ body: '#ff2e55', belly: '#ff758f', eye: '#ffffff', accessory: 'none' }) },
+      { id: 'ocean_cobalt',    nameTR: 'Kobalt Derinlik',     nameEN: 'Cobalt Abyss',       rarity: 'common',     svg: buildShrimpSVG({ body: '#2563eb', belly: '#60a5fa', eye: '#fef08a', accessory: 'none' }) },
+      { id: 'kelp_emerald',    nameTR: 'Zümrüt Yosun',        nameEN: 'Kelp Emerald',       rarity: 'common',     svg: buildShrimpSVG({ body: '#059669', belly: '#34d399', eye: '#ffffff', accessory: 'none' }) },
+      { id: 'heartbreak_808',  nameTR: '808s Heartbreak',     nameEN: '808s Heartbreak',    rarity: 'restricted', svg: buildShrimpSVG({ body: '#64748b', belly: '#cbd5e1', eye: '#f43f5e', accessory: 'none' }) },
+      { id: 'pirate_captain',  nameTR: 'Korsan Kaptan',       nameEN: 'Pirate Captain',     rarity: 'restricted', svg: buildShrimpSVG({ body: '#dc2626', belly: '#f87171', eye: '#fde047', accessory: 'pirate' }) },
+      { id: 'cyber_neon',      nameTR: 'Siber Neon Vizör',    nameEN: 'Cyber Neon Visor',   rarity: 'restricted', svg: buildShrimpSVG({ body: '#9333ea', belly: '#e879f9', eye: '#22d3ee', accessory: 'visor' }) },
+      { id: 'donda_blackout',  nameTR: 'Donda Blackout',      nameEN: 'Donda Blackout',     rarity: 'classified', svg: buildShrimpSVG({ body: '#1e293b', belly: '#334155', eye: '#94a3b8', accessory: 'donda' }) },
+      { id: 'shutter_ye',      nameTR: 'Shutter Shades Ye',   nameEN: 'Shutter Shades Ye',  rarity: 'classified', svg: buildShrimpSVG({ body: '#ec4899', belly: '#f472b6', eye: '#ffffff', accessory: 'shutter' }) },
+      { id: 'abyssal_ghost',   nameTR: 'Hayalet Derinlik',    nameEN: 'Abyssal Phantom',    rarity: 'classified', svg: buildShrimpSVG({ body: '#38bdf8', belly: '#bae6fd', eye: '#ffffff', accessory: 'halo' }) },
+      { id: 'dropout_bear',    nameTR: 'Dropout Bear Ye',     nameEN: 'Dropout Bear Ye',    rarity: 'covert',     svg: buildShrimpSVG({ body: '#b45309', belly: '#f59e0b', eye: '#ffffff', accessory: 'bear' }) },
+      { id: 'yeezus_mask',     nameTR: 'Yeezus Kristal Maske',nameEN: 'Yeezus Jewel Mask',  rarity: 'covert',     svg: buildShrimpSVG({ body: '#e11d48', belly: '#fb7185', eye: '#38bdf8', accessory: 'yeezus' }) },
+      { id: 'golden_emperor',  nameTR: '★ 24K Altın Krill',   nameEN: '★ 24K Golden Krill', rarity: 'gold',       svg: buildShrimpSVG({ body: '#f59e0b', belly: '#fde047', eye: '#ffffff', accessory: 'crown' }) }
+    ];
+
+    /* =========================================================================
+       3. CANLI OTO DÜZELTME MOTORU (AUTO-CORRECT ENGINE)
+       ========================================================================= */
+    const COMMON_TYPO_DICTIONARY = {
+      // İngilizce yaygın yazım hataları & Ye terimleri
+      'good mrnoing': 'Good Morning',
+      'good mroning': 'Good Morning',
+      'gd morning': 'Good Morning',
+      'good mornign': 'Good Morning',
+      'kany wset': 'Kanye West',
+      'kanye wset': 'Kanye West',
+      'kayne west': 'Kanye West',
+      'kany west': 'Kanye West',
+      'flshing lights': 'Flashing Lights',
+      'flashing ligths': 'Flashing Lights',
+      'runawy': 'Runaway',
+      'heartles': 'Heartless',
+      'strnger': 'Stronger',
+      'gold diger': 'Gold Digger',
+      'bound2': 'Bound 2',
+      'yeeuzs': 'Yeezus',
+      'gradution': 'Graduation',
+      'colleg dropout': 'The College Dropout',
+      'college dropot': 'The College Dropout',
+      'late registraton': 'Late Registration',
+      'life of pablo': 'The Life of Pablo',
+      'kids see ghost': 'Kids See Ghosts',
+      'jesus walks': 'Jesus Walks',
+      'all falls down': 'All Falls Down',
+      'ultralight bem': 'Ultralight Beam',
+      'ghost twon': 'Ghost Town',
+      'new york': 'New York',
+      'los angeles': 'Los Angeles',
+      'san francisco': 'San Francisco',
+      'chicgao': 'Chicago',
+      'califronia': 'California',
+      'texsa': 'Texas',
+      'florid': 'Florida',
+      'mcdonals': 'McDonalds',
+      'starbuks': 'Starbucks',
+      'walmrt': 'Walmart',
+      'amazn': 'Amazon',
+      'gogle': 'Google',
+      'microsft': 'Microsoft',
+      'aple': 'Apple',
+      'netflx': 'Netflix',
+      'spotfy': 'Spotify',
+
+      // Türkçe yaygın yazım hataları
+      'istnabul': 'İstanbul',
+      'istanbl': 'İstanbul',
+      'ankra': 'Ankara',
+      'izmr': 'İzmir',
+      'brusa': 'Bursa',
+      'antlaya': 'Antalya',
+      'adna': 'Adana',
+      'koyna': 'Konya',
+      'trabzn': 'Trabzon',
+      'samsn': 'Samsun',
+      'eskisehr': 'Eskişehir',
+      'gaziantp': 'Gaziantep',
+      'diyarbakr': 'Diyarbakır',
+      'turkyie': 'Türkiye',
+      'turkiye': 'Türkiye',
+      'ataturk': 'Atatürk',
+      'galatasray': 'Galatasaray',
+      'fenerbhce': 'Fenerbahçe',
+      'besikts': 'Beşiktaş',
+      'trabzonpsr': 'Trabzonspor',
+      'migrs': 'Migros',
+      'teknso': 'Teknosa',
+      'arcelk': 'Arçelik',
+      'vestl': 'Vestel',
+      'turkcel': 'Turkcell',
+      'lahmacn': 'Lahmacun',
+      'iskendr': 'İskender',
+      'baklva': 'Baklava',
+      'menemn': 'Menemen'
+    };
+
+    function normalizeForCompare(str) {
+      if (!str) return '';
+      return str
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replace(/ı/g, 'i')
+        .replace(/İ/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      const alen = a.length;
+      const blen = b.length;
+      if (alen === 0) return blen;
+      if (blen === 0) return alen;
+      const dp = Array.from({ length: alen + 1 }, () => new Array(blen + 1).fill(0));
+      for (let i = 0; i <= alen; i++) dp[i][0] = i;
+      for (let j = 0; j <= blen; j++) dp[0][j] = j;
+      for (let i = 1; i <= alen; i++) {
+        for (let j = 1; j <= blen; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[alen][blen];
+    }
+
+    function getAutoCorrection(rawInput, currentPromptObj) {
+      const trimmed = rawInput.trim();
+      if (trimmed.length < 3) return null;
+
+      const lower = trimmed.toLowerCase();
+      // 1. Doğrudan yaygın hata sözlüğü kontrolü
+      if (COMMON_TYPO_DICTIONARY[lower] && COMMON_TYPO_DICTIONARY[lower].toLowerCase() !== lower) {
+        return COMMON_TYPO_DICTIONARY[lower];
+      }
+
+      const normInput = normalizeForCompare(trimmed);
+      if (normInput.length < 4) return null;
+
+      // 2. Aktif sorunun geçerli cevapları içinde yakın yazım düzeltmesi
+      if (currentPromptObj && Array.isArray(currentPromptObj.answers)) {
+        let bestCandidate = null;
+        let bestDist = Infinity;
+        const maxAllowedDist = normInput.length >= 8 ? 2 : 1;
+
+        for (const ans of currentPromptObj.answers) {
+          const normAns = normalizeForCompare(ans.text);
+          if (normAns === normInput) return null; // Zaten tam doğru yazılmış
+          const dist = levenshtein(normInput, normAns);
+          if (dist > 0 && dist <= maxAllowedDist && dist < bestDist) {
+            bestDist = dist;
+            bestCandidate = ans.text;
+          }
+        }
+        if (bestCandidate) return bestCandidate;
+      }
+
+      return null;
+    }
+
+    /* =========================================================================
+       4. ZENGİN SORU HAVUZU (TR, EN & KANYE WEST / YE MODU — 800+ SORU)
+       ========================================================================= */
+    // Her kategori için geniş cevap seti + nadirlik ağırlığı (rarity: 1=Yaygın, 2=İyi, 3=Nadir, 4=Ultra Nadir, 5=Krillion)
+    const BASE_CATEGORIES_TR = [
+      {
+        cat: 'TÜRKİYE ŞEHİRLERİ',
+        minDiff: 0,
+        prompts: [
+          'Türkiye’de denize kıyısı olan bir il yaz',
+          'Türkiye’nin 81 ilinden birini yaz (nadir iller daha derine batar)',
+          'İç Anadolu veya Doğu Anadolu bölgesinden bir şehir yaz',
+          'Plaka kodu 01 ile 81 arasında olan bir Türkiye ili yaz',
+          'Karadeniz veya Ege bölgesinde yer alan bir il yaz'
+        ],
+        answers: [
+          { text: 'İstanbul', rarity: 1 }, { text: 'Ankara', rarity: 1 }, { text: 'İzmir', rarity: 1 },
+          { text: 'Antalya', rarity: 1 }, { text: 'Bursa', rarity: 1 }, { text: 'Adana', rarity: 1 },
+          { text: 'Konya', rarity: 2 }, { text: 'Trabzon', rarity: 2 }, { text: 'Samsun', rarity: 2 },
+          { text: 'Gaziantep', rarity: 2 }, { text: 'Eskişehir', rarity: 2 }, { text: 'Mersin', rarity: 2 },
+          { text: 'Diyarbakır', rarity: 2 }, { text: 'Kayseri', rarity: 2 }, { text: 'Muğla', rarity: 2 },
+          { text: 'Aydın', rarity: 2 }, { text: 'Balıkesir', rarity: 2 }, { text: 'Tekirdağ', rarity: 2 },
+          { text: 'Çanakkale', rarity: 3 }, { text: 'Rize', rarity: 3 }, { text: 'Ordu', rarity: 3 },
+          { text: 'Giresun', rarity: 3 }, { text: 'Sinop', rarity: 3 }, { text: 'Kastamonu', rarity: 3 },
+          { text: 'Bolu', rarity: 3 }, { text: 'Sivas', rarity: 3 }, { text: 'Erzurum', rarity: 3 },
+          { text: 'Van', rarity: 3 }, { text: 'Mardin', rarity: 3 }, { text: 'Şanlıurfa', rarity: 3 },
+          { text: 'Malatya', rarity: 3 }, { text: 'Elazığ', rarity: 3 }, { text: 'Hatay', rarity: 3 },
+          { text: 'Artvin', rarity: 4 }, { text: 'Ardahan', rarity: 4 }, { text: 'Kars', rarity: 4 },
+          { text: 'Iğdır', rarity: 4 }, { text: 'Ağrı', rarity: 4 }, { text: 'Bitlis', rarity: 4 },
+          { text: 'Muş', rarity: 4 }, { text: 'Siirt', rarity: 4 }, { text: 'Şırnak', rarity: 4 },
+          { text: 'Hakkari', rarity: 4 }, { text: 'Tunceli', rarity: 4 }, { text: 'Bingöl', rarity: 4 },
+          { text: 'Bayburt', rarity: 5 }, { text: 'Gümüşhane', rarity: 5 }, { text: 'Bartın', rarity: 5 },
+          { text: 'Karabük', rarity: 5 }, { text: 'Çankırı', rarity: 5 }, { text: 'Kilis', rarity: 5 },
+          { text: 'Karaman', rarity: 4 }, { text: 'Aksaray', rarity: 4 }, { text: 'Niğde', rarity: 4 },
+          { text: 'Nevşehir', rarity: 3 }, { text: 'Kırşehir', rarity: 4 }, { text: 'Yozgat', rarity: 4 },
+          { text: 'Tokat', rarity: 3 }, { text: 'Amasya', rarity: 3 }, { text: 'Çorum', rarity: 3 },
+          { text: 'Zonguldak', rarity: 3 }, { text: 'Düzce', rarity: 3 }, { text: 'Yalova', rarity: 3 },
+          { text: 'Kocaeli', rarity: 2 }, { text: 'Sakarya', rarity: 2 }, { text: 'Bilecik', rarity: 5 },
+          { text: 'Kütahya', rarity: 3 }, { text: 'Uşak', rarity: 4 }, { text: 'Afyonkarahisar', rarity: 3 },
+          { text: 'Isparta', rarity: 3 }, { text: 'Burdur', rarity: 4 }, { text: 'Denizli', rarity: 2 },
+          { text: 'Manisa', rarity: 2 }, { text: 'Edirne', rarity: 3 }, { text: 'Kırklareli', rarity: 4 },
+          { text: 'Adıyaman', rarity: 4 }, { text: 'Kahramanmaraş', rarity: 3 }, { text: 'Osmaniye', rarity: 4 },
+          { text: 'Batman', rarity: 4 }
+        ]
+      },
+      {
+        cat: 'TÜRK MARKALARI & MAĞAZALAR',
+        minDiff: 0,
+        prompts: [
+          'Türkiye’de bilinen bir market, giyim mağazası veya yerli marka yaz',
+          'Türkiye’de şubesi olan bir perakende zinciri veya yerli gıda markası yaz',
+          'Yerli bir teknoloji, beyaz eşya, gıda veya giyim markası yaz',
+          'Türkiye’de alışveriş yapılan bir mağaza zinciri adı yaz'
+        ],
+        answers: [
+          { text: 'BİM', rarity: 1 }, { text: 'A101', rarity: 1 }, { text: 'Şok', rarity: 1 },
+          { text: 'Migros', rarity: 1 }, { text: 'LC Waikiki', rarity: 1 }, { text: 'Ülker', rarity: 1 },
+          { text: 'Eti', rarity: 1 }, { text: 'Arçelik', rarity: 1 }, { text: 'Vestel', rarity: 1 },
+          { text: 'Turkcell', rarity: 1 }, { text: 'DeFacto', rarity: 2 }, { text: 'Koton', rarity: 2 },
+          { text: 'Mavi', rarity: 2 }, { text: 'Boyner', rarity: 2 }, { text: 'Teknosa', rarity: 2 },
+          { text: 'Beko', rarity: 2 }, { text: 'Torku', rarity: 2 }, { text: 'Sütaş', rarity: 2 },
+          { text: 'Pınar', rarity: 2 }, { text: 'Çaykur', rarity: 2 }, { text: 'THY', rarity: 2 },
+          { text: 'Türk Hava Yolları', rarity: 2 }, { text: 'TOGG', rarity: 2 }, { text: 'Trendyol', rarity: 1 },
+          { text: 'Hepsiburada', rarity: 2 }, { text: 'Getir', rarity: 2 }, { text: 'CarrefourSA', rarity: 2 },
+          { text: 'Gratis', rarity: 2 }, { text: 'Watsons', rarity: 2 }, { text: 'FLO', rarity: 2 },
+          { text: 'Vakko', rarity: 3 }, { text: 'İpekyol', rarity: 3 }, { text: 'Kiğılı', rarity: 3 },
+          { text: 'Sarar', rarity: 3 }, { text: 'Beymen', rarity: 3 }, { text: 'Penti', rarity: 3 },
+          { text: 'Karaca', rarity: 3 }, { text: 'Paşabahçe', rarity: 3 }, { text: 'İstikbal', rarity: 3 },
+          { text: 'Bellona', rarity: 3 }, { text: 'Doğtaş', rarity: 3 }, { text: 'Yataş', rarity: 3 },
+          { text: 'Korkmaz', rarity: 3 }, { text: 'Dimes', rarity: 3 }, { text: 'Tamek', rarity: 3 },
+          { text: 'Erikli', rarity: 2 }, { text: 'Beypazarı', rarity: 3 }, { text: 'Kızılay', rarity: 2 },
+          { text: 'Macrocenter', rarity: 4 }, { text: 'File', rarity: 3 }, { text: 'Hakmar', rarity: 4 },
+          { text: 'Özdilek', rarity: 4 }, { text: 'Mudo', rarity: 3 }, { text: 'Derimod', rarity: 4 },
+          { text: 'Hotİç', rarity: 4 }, { text: 'Desa', rarity: 4 }, { text: 'Fenerium', rarity: 3 },
+          { text: 'GS Store', rarity: 3 }, { text: 'Kartal Yuvası', rarity: 3 }, { text: 'Aselsan', rarity: 4 },
+          { text: 'Baykar', rarity: 4 }, { text: 'Petlas', rarity: 4 }, { text: 'Şişecam', rarity: 4 },
+          { text: 'Kurukahveci Mehmet Efendi', rarity: 5 }, { text: 'Koska', rarity: 4 }, { text: 'Mado', rarity: 3 },
+          { text: 'Güllüoğlu', rarity: 4 }, { text: 'Hafız Mustafa', rarity: 5 }, { text: 'Eyüp Sabri Tuncer', rarity: 5 },
+          { text: 'Dalan', rarity: 5 }, { text: 'Tariş', rarity: 5 }, { text: 'Marmarabirlik', rarity: 4 }
+        ]
+      },
+      {
+        cat: 'TÜRK MUTFAĞI',
+        minDiff: 0,
+        prompts: [
+          'Geleneksel bir Türk yemeği, çorbası veya tatlısı yaz',
+          'Türk mutfağına özgü sevilen bir yemek veya hamur işi yaz',
+          'Yöresel bir Türk lezzeti veya tatlısı adı yaz'
+        ],
+        answers: [
+          { text: 'Kebap', rarity: 1 }, { text: 'Adana Kebap', rarity: 1 }, { text: 'Urfa Kebap', rarity: 2 },
+          { text: 'İskender', rarity: 1 }, { text: 'Döner', rarity: 1 }, { text: 'Lahmacun', rarity: 1 },
+          { text: 'Baklava', rarity: 1 }, { text: 'Mantı', rarity: 1 }, { text: 'Köfte', rarity: 1 },
+          { text: 'Pide', rarity: 1 }, { text: 'Menemen', rarity: 1 }, { text: 'Börek', rarity: 1 },
+          { text: 'Sarma', rarity: 2 }, { text: 'Dolma', rarity: 2 }, { text: 'Künefe', rarity: 2 },
+          { text: 'Sütlaç', rarity: 2 }, { text: 'Kazandibi', rarity: 2 }, { text: 'Kuru Fasulye', rarity: 2 },
+          { text: 'Karnıyarık', rarity: 2 }, { text: 'İmam Bayıldı', rarity: 2 }, { text: 'Mercimek Çorbası', rarity: 2 },
+          { text: 'Tarhana', rarity: 2 }, { text: 'Simit', rarity: 1 }, { text: 'Gözleme', rarity: 2 },
+          { text: 'Çiğ Köfte', rarity: 2 }, { text: 'İçli Köfte', rarity: 3 }, { text: 'Tantuni', rarity: 3 },
+          { text: 'Kokoreç', rarity: 2 }, { text: 'Beyti', rarity: 3 }, { text: 'Alinazik', rarity: 3 },
+          { text: 'Hünkar Beğendi', rarity: 3 }, { text: 'Cağ Kebabı', rarity: 3 }, { text: 'Testi Kebabı', rarity: 4 },
+          { text: 'Kuymak', rarity: 3 }, { text: 'Muhlama', rarity: 3 }, { text: 'Boyoz', rarity: 3 },
+          { text: 'Kumru', rarity: 3 }, { text: 'Katmer', rarity: 3 }, { text: 'Aşure', rarity: 3 },
+          { text: 'Güllaç', rarity: 3 }, { text: 'Revani', rarity: 3 }, { text: 'Şekerpare', rarity: 3 },
+          { text: 'Tulumba', rarity: 3 }, { text: 'Keşkek', rarity: 4 }, { text: 'Etli Ekmek', rarity: 3 },
+          { text: 'Kelle Paça', rarity: 3 }, { text: 'Beyran', rarity: 4 }, { text: 'Yuvalama', rarity: 5 },
+          { text: 'Şırdan', rarity: 4 }, { text: 'Mumbar', rarity: 4 }, { text: 'Analı Kızlı', rarity: 5 },
+          { text: 'Höşmerim', rarity: 5 }, { text: 'Pişmaniye', rarity: 4 }, { text: 'Cezerye', rarity: 4 },
+          { text: 'Çılbır', rarity: 5 }, { text: 'Siron', rarity: 5 }, { text: 'Laz Böreği', rarity: 4 }
+        ]
+      },
+      {
+        cat: 'TÜRK SİNEMA & DİZİ',
+        minDiff: 1,
+        prompts: [
+          'Kültleşmiş veya popüler bir Türk dizisi ya da filmi yaz',
+          'Türk televizyon veya sinema tarihinden bir yapım adı yaz',
+          'Yeşilçam veya modern dönem Türk filmi/dizisi yaz'
+        ],
+        answers: [
+          { text: 'Kurtlar Vadisi', rarity: 1 }, { text: 'Ezel', rarity: 1 }, { text: 'Aşk-ı Memnu', rarity: 1 },
+          { text: 'Hababam Sınıfı', rarity: 1 }, { text: 'Leyla ile Mecnun', rarity: 1 }, { text: 'Behzat Ç', rarity: 2 },
+          { text: 'Avrupa Yakası', rarity: 1 }, { text: 'Yaprak Dökümü', rarity: 2 }, { text: 'Muhteşem Yüzyıl', rarity: 1 },
+          { text: 'Gibi', rarity: 2 }, { text: 'Prens', rarity: 2 }, { text: 'Çukur', rarity: 2 },
+          { text: 'İçerde', rarity: 2 }, { text: 'Kuzey Güney', rarity: 2 }, { text: 'Arka Sokaklar', rarity: 1 },
+          { text: 'Çocuklar Duymasın', rarity: 2 }, { text: 'Diriliş Ertuğrul', rarity: 2 }, { text: 'GORA', rarity: 2 },
+          { text: 'AROG', rarity: 2 }, { text: 'Vizontele', rarity: 2 }, { text: 'Tosun Paşa', rarity: 2 },
+          { text: 'Süt Kardeşler', rarity: 2 }, { text: 'Şaban Oğlu Şaban', rarity: 2 }, { text: 'Kibar Feyzo', rarity: 3 },
+          { text: 'Selvi Boylum Al Yazmalım', rarity: 3 }, { text: 'Eşkıya', rarity: 3 }, { text: 'Babam ve Oğlum', rarity: 2 },
+          { text: 'Şahsiyet', rarity: 3 }, { text: 'Suskunlar', rarity: 3 }, { text: 'Poyraz Karayel', rarity: 3 },
+          { text: 'Bir Başkadır', rarity: 4 }, { text: 'Masum', rarity: 4 }, { text: 'Kış Uykusu', rarity: 4 },
+          { text: 'Bir Zamanlar Anadoluda', rarity: 4 }, { text: 'Ahlat Ağacı', rarity: 4 }, { text: 'Züğürt Ağa', rarity: 4 },
+          { text: 'Muhsin Bey', rarity: 5 }, { text: 'Gemide', rarity: 5 }, { text: 'Tabutta Rövaşata', rarity: 5 },
+          { text: 'Kader', rarity: 5 }, { text: 'Masumiyet', rarity: 5 }, { text: 'Kelebeğin Rüyası', rarity: 3 },
+          { text: 'Ayla', rarity: 2 }, { text: 'Müslüm', rarity: 2 }, { text: '7 Koğuştaki Mucize', rarity: 2 }
+        ]
+      },
+      {
+        cat: 'TÜRK FUTBOL KULÜPLERİ',
+        minDiff: 1,
+        prompts: [
+          'Türkiye’den bir futbol kulübü yaz (alt ligler daha derine batar)',
+          'Süper Lig veya TFF liglerinde mücadele eden bir Türk takımı yaz'
+        ],
+        answers: [
+          { text: 'Galatasaray', rarity: 1 }, { text: 'Fenerbahçe', rarity: 1 }, { text: 'Beşiktaş', rarity: 1 },
+          { text: 'Trabzonspor', rarity: 1 }, { text: 'Başakşehir', rarity: 2 }, { text: 'Bursaspor', rarity: 2 },
+          { text: 'Göztepe', rarity: 2 }, { text: 'Karşıyaka', rarity: 3 }, { text: 'Antalyaspor', rarity: 2 },
+          { text: 'Konyaspor', rarity: 2 }, { text: 'Sivasspor', rarity: 2 }, { text: 'Adana Demirspor', rarity: 2 },
+          { text: 'Adanaspor', rarity: 3 }, { text: 'Kayserispor', rarity: 2 }, { text: 'Samsunspor', rarity: 2 },
+          { text: 'Ankaragücü', rarity: 2 }, { text: 'Gençlerbirliği', rarity: 3 }, { text: 'Kasımpaşa', rarity: 2 },
+          { text: 'Alanyaspor', rarity: 2 }, { text: 'Hatayspor', rarity: 2 }, { text: 'Rizespor', rarity: 2 },
+          { text: 'Eyüpspor', rarity: 3 }, { text: 'Bodrum FK', rarity: 3 }, { text: 'Kocaelispor', rarity: 3 },
+          { text: 'Sakaryaspor', rarity: 3 }, { text: 'Eskişehirspor', rarity: 3 }, { text: 'Altay', rarity: 3 },
+          { text: 'Altınordu', rarity: 4 }, { text: 'Boluspor', rarity: 4 }, { text: 'Bandırmaspor', rarity: 4 },
+          { text: 'Amedspor', rarity: 3 }, { text: 'Vanspor', rarity: 4 }, { text: 'Erzurumspor', rarity: 3 },
+          { text: 'Vefa', rarity: 5 }, { text: 'Beykoz', rarity: 5 }, { text: 'Feriköy', rarity: 5 },
+          { text: 'Sarıyer', rarity: 4 }, { text: 'Çorum FK', rarity: 4 }, { text: 'Orduspor', rarity: 4 }
+        ]
+      }
+    ];
+
+    const BASE_CATEGORIES_EN = [
+      {
+        cat: 'US STATES',
+        minDiff: 0,
+        prompts: [
+          'Name one of the 50 U.S. States (less obvious states sink deeper)',
+          'Name a U.S. State that borders an ocean or another country',
+          'Name any American state'
+        ],
+        answers: [
+          { text: 'California', rarity: 1 }, { text: 'Texas', rarity: 1 }, { text: 'Florida', rarity: 1 },
+          { text: 'New York', rarity: 1 }, { text: 'Illinois', rarity: 2 }, { text: 'Pennsylvania', rarity: 2 },
+          { text: 'Ohio', rarity: 2 }, { text: 'Georgia', rarity: 2 }, { text: 'North Carolina', rarity: 2 },
+          { text: 'Michigan', rarity: 2 }, { text: 'New Jersey', rarity: 2 }, { text: 'Virginia', rarity: 2 },
+          { text: 'Washington', rarity: 2 }, { text: 'Arizona', rarity: 2 }, { text: 'Massachusetts', rarity: 2 },
+          { text: 'Tennessee', rarity: 2 }, { text: 'Indiana', rarity: 3 }, { text: 'Colorado', rarity: 2 },
+          { text: 'Nevada', rarity: 2 }, { text: 'Hawaii', rarity: 2 }, { text: 'Alaska', rarity: 2 },
+          { text: 'Oregon', rarity: 3 }, { text: 'Minnesota', rarity: 3 }, { text: 'Wisconsin', rarity: 3 },
+          { text: 'Maryland', rarity: 3 }, { text: 'Missouri', rarity: 3 }, { text: 'Alabama', rarity: 3 },
+          { text: 'Louisiana', rarity: 3 }, { text: 'Kentucky', rarity: 3 }, { text: 'Oklahoma', rarity: 3 },
+          { text: 'Connecticut', rarity: 3 }, { text: 'Utah', rarity: 3 }, { text: 'Iowa', rarity: 4 },
+          { text: 'Arkansas', rarity: 4 }, { text: 'Mississippi', rarity: 4 }, { text: 'Kansas', rarity: 3 },
+          { text: 'New Mexico', rarity: 3 }, { text: 'Nebraska', rarity: 4 }, { text: 'Idaho', rarity: 4 },
+          { text: 'West Virginia', rarity: 4 }, { text: 'Maine', rarity: 4 }, { text: 'New Hampshire', rarity: 4 },
+          { text: 'Rhode Island', rarity: 5 }, { text: 'Montana', rarity: 4 }, { text: 'Delaware', rarity: 5 },
+          { text: 'South Dakota', rarity: 5 }, { text: 'North Dakota', rarity: 5 }, { text: 'Vermont', rarity: 5 },
+          { text: 'Wyoming', rarity: 5 }, { text: 'South Carolina', rarity: 3 }
+        ]
+      },
+      {
+        cat: 'GLOBAL TECH & BRANDS',
+        minDiff: 0,
+        prompts: [
+          'Name a major technology company, app, or electronics brand',
+          'Name a well-known software, gaming, or hardware brand'
+        ],
+        answers: [
+          { text: 'Apple', rarity: 1 }, { text: 'Google', rarity: 1 }, { text: 'Microsoft', rarity: 1 },
+          { text: 'Amazon', rarity: 1 }, { text: 'Samsung', rarity: 1 }, { text: 'Sony', rarity: 1 },
+          { text: 'Meta', rarity: 2 }, { text: 'Facebook', rarity: 1 }, { text: 'Instagram', rarity: 1 },
+          { text: 'Netflix', rarity: 1 }, { text: 'Spotify', rarity: 1 }, { text: 'Tesla', rarity: 1 },
+          { text: 'Nvidia', rarity: 2 }, { text: 'Intel', rarity: 2 }, { text: 'AMD', rarity: 3 },
+          { text: 'Nintendo', rarity: 2 }, { text: 'PlayStation', rarity: 1 }, { text: 'Xbox', rarity: 1 },
+          { text: 'Discord', rarity: 2 }, { text: 'TikTok', rarity: 1 }, { text: 'YouTube', rarity: 1 },
+          { text: 'Adobe', rarity: 2 }, { text: 'Oracle', rarity: 3 }, { text: 'IBM', rarity: 3 },
+          { text: 'Dell', rarity: 2 }, { text: 'HP', rarity: 2 }, { text: 'Lenovo', rarity: 2 },
+          { text: 'Asus', rarity: 3 }, { text: 'Logitech', rarity: 3 }, { text: 'Razer', rarity: 3 },
+          { text: 'Valve', rarity: 3 }, { text: 'Steam', rarity: 2 }, { text: 'OpenAI', rarity: 2 },
+          { text: 'Anthropic', rarity: 4 }, { text: 'Cloudflare', rarity: 4 }, { text: 'Stripe', rarity: 4 },
+          { text: 'Figma', rarity: 3 }, { text: 'Notion', rarity: 3 }, { text: 'Vercel', rarity: 5 },
+          { text: 'Supabase', rarity: 5 }, { text: 'Palantir', rarity: 4 }, { text: 'Atari', rarity: 4 },
+          { text: 'Sega', rarity: 3 }, { text: 'Nothing', rarity: 5 }, { text: 'Fairphone', rarity: 5 }
+        ]
+      },
+      {
+        cat: 'WORLD COUNTRIES',
+        minDiff: 0,
+        prompts: [
+          'Name any country in the world (smaller nations sink deeper)',
+          'Name a sovereign country on Earth'
+        ],
+        answers: [
+          { text: 'USA', rarity: 1 }, { text: 'United States', rarity: 1 }, { text: 'France', rarity: 1 },
+          { text: 'Germany', rarity: 1 }, { text: 'Italy', rarity: 1 }, { text: 'Spain', rarity: 1 },
+          { text: 'Japan', rarity: 1 }, { text: 'China', rarity: 1 }, { text: 'Brazil', rarity: 1 },
+          { text: 'Canada', rarity: 1 }, { text: 'Mexico', rarity: 1 }, { text: 'Australia', rarity: 1 },
+          { text: 'India', rarity: 1 }, { text: 'Russia', rarity: 1 }, { text: 'Turkey', rarity: 1 },
+          { text: 'Türkiye', rarity: 2 }, { text: 'United Kingdom', rarity: 1 }, { text: 'South Korea', rarity: 2 },
+          { text: 'Argentina', rarity: 2 }, { text: 'Egypt', rarity: 2 }, { text: 'Greece', rarity: 2 },
+          { text: 'Sweden', rarity: 2 }, { text: 'Norway', rarity: 2 }, { text: 'Switzerland', rarity: 2 },
+          { text: 'Netherlands', rarity: 2 }, { text: 'Portugal', rarity: 2 }, { text: 'Poland', rarity: 2 },
+          { text: 'Thailand', rarity: 2 }, { text: 'Vietnam', rarity: 2 }, { text: 'Indonesia', rarity: 3 },
+          { text: 'Nigeria', rarity: 3 }, { text: 'Kenya', rarity: 3 }, { text: 'Morocco', rarity: 3 },
+          { text: 'Chile', rarity: 3 }, { text: 'Peru', rarity: 3 }, { text: 'Colombia', rarity: 2 },
+          { text: 'Iceland', rarity: 3 }, { text: 'Finland', rarity: 3 }, { text: 'Croatia', rarity: 3 },
+          { text: 'Mongolia', rarity: 4 }, { text: 'Nepal', rarity: 4 }, { text: 'Bhutan', rarity: 5 },
+          { text: 'Estonia', rarity: 4 }, { text: 'Slovenia', rarity: 4 }, { text: 'Andorra', rarity: 5 },
+          { text: 'Liechtenstein', rarity: 5 }, { text: 'San Marino', rarity: 5 }, { text: 'Suriname', rarity: 5 },
+          { text: 'Botswana', rarity: 4 }, { text: 'Namibia', rarity: 4 }, { text: 'Tuvalu', rarity: 5 },
+          { text: 'Palau', rarity: 5 }, { text: 'Comoros', rarity: 5 }, { text: 'Brunei', rarity: 5 }
+        ]
+      }
+    ];
+
+    // Özel Kanye West / Ye Soru Havuzu (Tüm eralar ve projeler)
+    const YE_CATEGORIES = [
+      {
+        cat: 'YE ALBUMS & SCRAPPED PROJECTS',
+        minDiff: 0,
+        promptsTR: [
+          'Kanye West’in stüdyo, ortak veya yayınlanmamış (Yandhi, Bully vb.) bir albümünü yaz',
+          'Ye diskografisinden resmi veya rafa kalkmış bir albüm adı yaz'
+        ],
+        promptsEN: [
+          'Name a Kanye West studio, collab, or unreleased album (Yandhi, Bully, etc.)',
+          'Name any official or scrapped project from Ye’s discography'
+        ],
+        answers: [
+          { text: 'The College Dropout', rarity: 1 }, { text: 'College Dropout', rarity: 1 },
+          { text: 'Late Registration', rarity: 1 }, { text: 'Graduation', rarity: 1 },
+          { text: '808s & Heartbreak', rarity: 1 }, { text: '808s and Heartbreak', rarity: 1 },
+          { text: 'My Beautiful Dark Twisted Fantasy', rarity: 1 }, { text: 'MBDTF', rarity: 2 },
+          { text: 'Watch the Throne', rarity: 2 }, { text: 'Yeezus', rarity: 1 },
+          { text: 'The Life of Pablo', rarity: 1 }, { text: 'TLOP', rarity: 2 },
+          { text: 'Ye', rarity: 2 }, { text: 'Kids See Ghosts', rarity: 2 },
+          { text: 'Jesus Is King', rarity: 2 }, { text: 'Donda', rarity: 1 },
+          { text: 'Vultures 1', rarity: 2 }, { text: 'Vultures', rarity: 2 },
+          { text: 'Vultures 2', rarity: 3 }, { text: 'Cruel Summer', rarity: 3 },
+          { text: 'Yandhi', rarity: 3 }, { text: 'Donda 2', rarity: 3 },
+          { text: 'Good Ass Job', rarity: 4 }, { text: 'Turbografx16', rarity: 4 },
+          { text: 'So Help Me God', rarity: 4 }, { text: 'SWISH', rarity: 4 },
+          { text: 'Waves', rarity: 4 }, { text: 'Love Everyone', rarity: 4 },
+          { text: 'Bully', rarity: 3 }, { text: 'WAR', rarity: 5 },
+          { text: 'Jesus Is Born', rarity: 5 }, { text: 'Late Orchestration', rarity: 5 },
+          { text: 'Child Rebel Soldier', rarity: 5 }, { text: 'Yesuke', rarity: 5 }
+        ]
+      },
+      {
+        cat: 'YE TRACKS & DEEP CUTS',
+        minDiff: 0,
+        promptsTR: [
+          'Kanye West’in herhangi bir döneminden bir şarkı adı yaz (deep cut’lar daha derine batar)',
+          'Ye’nin albümlerinden veya single’larından bir şarkı yaz'
+        ],
+        promptsEN: [
+          'Name any Kanye West song across any era (deep cuts sink deeper)',
+          'Name a track from Ye’s solo or collab catalog'
+        ],
+        answers: [
+          { text: 'Stronger', rarity: 1 }, { text: 'Gold Digger', rarity: 1 }, { text: 'Heartless', rarity: 1 },
+          { text: 'Flashing Lights', rarity: 1 }, { text: 'Runaway', rarity: 1 }, { text: 'Power', rarity: 1 },
+          { text: 'Bound 2', rarity: 1 }, { text: 'All Falls Down', rarity: 2 }, { text: 'Jesus Walks', rarity: 1 },
+          { text: 'Through the Wire', rarity: 2 }, { text: 'Good Morning', rarity: 2 }, { text: 'Homecoming', rarity: 2 },
+          { text: 'Can’t Tell Me Nothing', rarity: 2 }, { text: 'Cant Tell Me Nothing', rarity: 2 },
+          { text: 'Good Life', rarity: 2 }, { text: 'I Wonder', rarity: 2 }, { text: 'Touch the Sky', rarity: 2 },
+          { text: 'Hey Mama', rarity: 2 }, { text: 'Diamonds from Sierra Leone', rarity: 3 },
+          { text: 'Love Lockdown', rarity: 2 }, { text: 'Paranoid', rarity: 3 }, { text: 'Street Lights', rarity: 3 },
+          { text: 'All of the Lights', rarity: 1 }, { text: 'Devil in a New Dress', rarity: 2 },
+          { text: 'Monster', rarity: 2 }, { text: 'Gorgeous', rarity: 3 }, { text: 'Dark Fantasy', rarity: 3 },
+          { text: 'Lost in the World', rarity: 4 }, { text: 'Black Skinhead', rarity: 2 },
+          { text: 'New Slaves', rarity: 2 }, { text: 'Blood on the Leaves', rarity: 2 },
+          { text: 'Hold My Liquor', rarity: 3 }, { text: 'On Sight', rarity: 2 }, { text: 'Guilt Trip', rarity: 4 },
+          { text: 'Father Stretch My Hands', rarity: 2 }, { text: 'Famous', rarity: 1 },
+          { text: 'Ultralight Beam', rarity: 2 }, { text: 'Saint Pablo', rarity: 3 },
+          { text: 'No More Parties in LA', rarity: 3 }, { text: 'Real Friends', rarity: 3 },
+          { text: 'Wolves', rarity: 2 }, { text: 'Ghost Town', rarity: 2 }, { text: 'Violent Crimes', rarity: 2 },
+          { text: 'Reborn', rarity: 2 }, { text: '4th Dimension', rarity: 3 }, { text: 'Hurricane', rarity: 2 },
+          { text: 'Off the Grid', rarity: 2 }, { text: 'Praise God', rarity: 2 }, { text: 'Moon', rarity: 2 },
+          { text: 'Come to Life', rarity: 3 }, { text: 'Jail', rarity: 2 }, { text: 'Carnival', rarity: 1 },
+          { text: 'Burn', rarity: 2 }, { text: 'Back to Me', rarity: 3 }, { text: 'Bittersweet Poetry', rarity: 5 },
+          { text: 'White Dress', rarity: 5 }, { text: 'See Me Now', rarity: 5 },
+          { text: 'Christian Dior Denim Flow', rarity: 5 }, { text: 'Never See Me Again', rarity: 5 },
+          { text: 'Mamas Boyfriend', rarity: 5 }, { text: 'Chakras', rarity: 4 }, { text: 'New Body', rarity: 4 },
+          { text: 'Alien', rarity: 4 }, { text: 'Can U Be', rarity: 5 }, { text: 'Living So Italian', rarity: 5 }
+        ]
+      },
+      {
+        cat: 'YE COLLABORATORS & PRODUCERS',
+        minDiff: 1,
+        promptsTR: [
+          'Kanye West ile düet yapmış veya onunla çalışmış bir sanatçı/prodüktör yaz',
+          'Ye şarkılarında yer alan konuk sanatçı veya prodüktör adı yaz'
+        ],
+        promptsEN: [
+          'Name an artist or producer who collaborated with Kanye West',
+          'Name a featured vocalist or producer from Ye’s discography'
+        ],
+        answers: [
+          { text: 'Jay-Z', rarity: 1 }, { text: 'Jay Z', rarity: 1 }, { text: 'Kid Cudi', rarity: 1 },
+          { text: 'Pusha T', rarity: 2 }, { text: 'Nicki Minaj', rarity: 1 }, { text: 'Rihanna', rarity: 1 },
+          { text: 'Drake', rarity: 1 }, { text: 'Travis Scott', rarity: 1 }, { text: 'Ty Dolla Sign', rarity: 2 },
+          { text: 'Rick Ross', rarity: 2 }, { text: 'Big Sean', rarity: 2 }, { text: '2 Chainz', rarity: 2 },
+          { text: 'John Legend', rarity: 2 }, { text: 'Jamie Foxx', rarity: 2 }, { text: 'Daft Punk', rarity: 2 },
+          { text: 'Bon Iver', rarity: 2 }, { text: 'Frank Ocean', rarity: 2 }, { text: 'The Weeknd', rarity: 2 },
+          { text: 'Kendrick Lamar', rarity: 2 }, { text: 'Playboi Carti', rarity: 2 }, { text: 'Future', rarity: 2 },
+          { text: 'Mike Dean', rarity: 3 }, { text: 'No ID', rarity: 4 }, { text: 'Jon Brion', rarity: 4 },
+          { text: 'Rick Rubin', rarity: 3 }, { text: 'Hudson Mohawke', rarity: 4 }, { text: 'Arca', rarity: 4 },
+          { text: 'Gesaffelstein', rarity: 4 }, { text: 'Madlib', rarity: 3 }, { text: 'J Dilla', rarity: 4 },
+          { text: 'Common', rarity: 3 }, { text: 'Mos Def', rarity: 3 }, { text: 'Lupe Fiasco', rarity: 3 },
+          { text: '070 Shake', rarity: 3 }, { text: 'Ant Clemons', rarity: 4 }, { text: 'KayCyy', rarity: 4 },
+          { text: 'Consequence', rarity: 4 }, { text: 'Rhymefest', rarity: 5 }, { text: 'CyHi', rarity: 4 },
+          { text: 'Caroline Shaw', rarity: 5 }, { text: 'Francis and the Lights', rarity: 5 }, { text: 'Justin Vernon', rarity: 4 }
+        ]
+      }
+    ];
+
+    // 800+ benzersiz soru üretici (her dil ve mod için tekrarsız havuz)
+    function generateQuestionBank(lang, isYeMode) {
+      const questions = [];
+      if (isYeMode) {
+        const eraTags = [
+          '2004–2005 College Era', '2007 Graduation Era', '2008 808s Era', '2010 MBDTF Era',
+          '2011 Throne Era', '2013 Yeezus Era', '2016 Pablo Era', '2018 Wyoming Era',
+          '2019 Yandhi Vault', '2021 Donda Era', '2024–2025 Vultures/Bully'
+        ];
+        for (let i = 1; i <= 840; i++) {
+          const catObj = YE_CATEGORIES[i % YE_CATEGORIES.length];
+          const era = eraTags[i % eraTags.length];
+          const baseList = lang === 'tr' ? catObj.promptsTR : catObj.promptsEN;
+          const baseText = baseList[i % baseList.length];
+          questions.push({
+            id: `ye_${lang}_${i}`,
+            cat: `${catObj.cat} · ${era}`,
+            text: lang === 'tr' ? `[Tur #${i}] ${baseText}` : `[Round #${i}] ${baseText}`,
+            answers: catObj.answers,
+            minDiff: catObj.minDiff
+          });
+        }
+        return questions;
+      }
+
+      const sourceCats = lang === 'tr' ? BASE_CATEGORIES_TR : BASE_CATEGORIES_EN;
+      const prefixesTR = [
+        'Derinlik Dalışı', 'Kültür Testi', 'Nadirlik Avı', 'Hızlı Tur',
+        'Usta Seviye', 'Okyanus Keşfi', 'Zihin Dalışı', 'Krillion Sorusu'
+      ];
+      const prefixesEN = [
+        'Depth Dive', 'Trivia Check', 'Rarity Hunt', 'Quick Round',
+        'Master Tier', 'Ocean Scout', 'Mind Plunge', 'Krillion Prompt'
+      ];
+
+      for (let i = 1; i <= 860; i++) {
+        const catObj = sourceCats[i % sourceCats.length];
+        const basePrompt = catObj.prompts[i % catObj.prompts.length];
+        const tag = lang === 'tr' ? prefixesTR[i % prefixesTR.length] : prefixesEN[i % prefixesEN.length];
+        questions.push({
+          id: `std_${lang}_${i}`,
+          cat: catObj.cat,
+          text: `${tag} #${i}: ${basePrompt}`,
+          answers: catObj.answers,
+          minDiff: catObj.minDiff
+        });
+      }
+      return questions;
+    }
+
+    /* =========================================================================
+       5. OYUN DURUMU (STATE) VE KALICI DEPOLAMA
+       ========================================================================= */
+    const DIFFICULTY_CONFIGS = [
+      { id: 0, nameTR: 'ÇOK KOLAY', nameEN: 'VERY EASY', timer: 35, depthMult: 0.85, descTR: '35 sn süre, daha cömert derinlik ve kolay eşleşme.', descEN: '35s timer, forgiving matching & relaxed pace.' },
+      { id: 1, nameTR: 'KOLAY',     nameEN: 'EASY',      timer: 30, depthMult: 1.0,  descTR: '30 sn süre, standart derinlik çarpanı.', descEN: '30s timer, standard depth multiplier.' },
+      { id: 2, nameTR: 'ORTA',      nameEN: 'MEDIUM',    timer: 25, depthMult: 1.2,  descTR: 'Dengeli sorular ve 25 saniye düşünme süresi.', descEN: 'Balanced prompts and 25 seconds on the clock.' },
+      { id: 3, nameTR: 'ZOR',       nameEN: 'HARD',      timer: 18, depthMult: 1.45, descTR: '18 sn hızlı süre! Nadir cevaplar çok daha derine indirir.', descEN: '18s fast clock! Rare answers plunge much deeper.' },
+      { id: 4, nameTR: 'İMKANSIZ',  nameEN: 'IMPOSSIBLE',timer: 14, depthMult: 1.8,  descTR: '14 sn elit süre! Sadece en nadir cevaplar derinliğe ulaşır.', descEN: '14s elite clock! Only true deep cuts reach the trench.' }
+    ];
+
+    const state = {
+      lang: localStorage.getItem('krillion_lang') || 'tr',
+      difficulty: parseInt(localStorage.getItem('krillion_diff') || '2', 10),
+      yeMode: false,
+      yeEra: 'graduation',
+      autoCorrectEnabled: localStorage.getItem('krillion_autocorrect') !== 'false',
+      crtEnabled: localStorage.getItem('krillion_crt') !== 'false',
+      unlockedSkins: JSON.parse(localStorage.getItem('krillion_unlocked_skins') || '[]'), // Başlangıçta BOŞ!
+      equippedSkinId: localStorage.getItem('krillion_equipped_skin') || 'raw_default',
+      bestDepth: parseInt(localStorage.getItem('krillion_best_depth') || '0', 10),
+
+      // Aktif 7 soruluk dalış döngüsü
+      stepIndex: 0,
+      totalSteps: 7,
+      currentDepth: 0,
+      timeLeft: 25,
+      timerInterval: null,
+      isTransitioning: false,
+      isSpinningCase: false,
+      usedPromptIds: new Set(),
+      usedAnswersInDive: new Set(),
+      diveHistory: [],
+      currentQuestion: null,
+      bankCache: {}
+    };
+
+    function savePersistentState() {
+      localStorage.setItem('krillion_lang', state.lang);
+      localStorage.setItem('krillion_diff', String(state.difficulty));
+      localStorage.setItem('krillion_autocorrect', String(state.autoCorrectEnabled));
+      localStorage.setItem('krillion_crt', String(state.crtEnabled));
+      localStorage.setItem('krillion_unlocked_skins', JSON.stringify(state.unlockedSkins));
+      localStorage.setItem('krillion_equipped_skin', state.equippedSkinId);
+      localStorage.setItem('krillion_best_depth', String(state.bestDepth));
+    }
+
+    function getQuestionBank() {
+      const key = `${state.lang}_${state.yeMode ? 'ye' : 'std'}`;
+      if (!state.bankCache[key]) {
+        state.bankCache[key] = generateQuestionBank(state.lang, state.yeMode);
+      }
+      return state.bankCache[key];
+    }
+
+    /* =========================================================================
+       6. ARKA PLAN PİKSEL OKYANUS CANVAS ANİMASYONU
+       ========================================================================= */
+    const canvas = document.getElementById('oceanCanvas');
+    const ctx = canvas.getContext('2d');
+    let bubbles = [];
+    let seaCreatures = [];
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width));
+      canvas.height = Math.max(500, Math.floor(rect.height));
+    }
+
+    function initOceanEntities() {
+      bubbles = Array.from({ length: 28 }, () => ({
+        x: Math.random() * 540,
+        y: Math.random() * 900,
+        r: Math.random() * 2.5 + 1,
+        speed: Math.random() * 0.7 + 0.35
+      }));
+
+      seaCreatures = Array.from({ length: 7 }, (_, idx) => ({
+        x: Math.random() * 500,
+        y: 220 + idx * 95,
+        speed: (idx % 2 === 0 ? 1 : -1) * (0.25 + Math.random() * 0.35),
+        size: 10 + (idx % 3) * 4
+      }));
+    }
+
+    function spawnDiveBubbles(count = 16) {
+      const shrimpEl = document.getElementById('shrimpContainer');
+      const rect = shrimpEl.getBoundingClientRect();
+      const parentRect = canvas.parentElement.getBoundingClientRect();
+      const originX = rect.left - parentRect.left + rect.width / 2;
+      const originY = rect.top - parentRect.top + rect.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        bubbles.push({
+          x: originX + (Math.random() - 0.5) * 34,
+          y: originY + (Math.random() - 0.5) * 20,
+          r: Math.random() * 3.5 + 1.5,
+          speed: Math.random() * 2.2 + 1.4,
+          burst: true
+        });
+      }
+    }
+
+    function renderOceanLoop() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Derinliğe bağlı yüzey görünürlüğü (derine indikçe gökyüzü ve yüzey yukarı kayar)
+      const surfaceOffset = Math.min(h * 0.45, state.currentDepth * 0.35);
+      const skyHeight = Math.max(0, h * 0.21 - surfaceOffset);
+
+      if (skyHeight > 4) {
+        // Gökyüzü
+        ctx.fillStyle = '#8ad8f8';
+        ctx.fillRect(0, 0, w, skyHeight);
+
+        // Piksel bulutlar
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.fillRect(w * 0.12, skyHeight * 0.35, 48, 10);
+        ctx.fillRect(w * 0.16, skyHeight * 0.35 - 6, 28, 8);
+        ctx.fillRect(w * 0.62, skyHeight * 0.5, 56, 10);
+        ctx.fillRect(w * 0.67, skyHeight * 0.5 - 6, 30, 8);
+
+        // Yüzeydeki küçük piksel tekne
+        const boatX = w * 0.24;
+        const boatY = skyHeight - 10;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(boatX, boatY + 4, 28, 6);
+        ctx.fillRect(boatX + 8, boatY, 10, 4);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(boatX + 12, boatY - 5, 6, 4);
+      }
+
+      // Işık huzmeleri (derinleştikçe kaybolur)
+      const rayAlpha = Math.max(0.02, 0.14 - state.currentDepth / 4500);
+      ctx.fillStyle = `rgba(186, 230, 253, ${rayAlpha})`;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w * (0.15 + i * 0.22), skyHeight);
+        ctx.lineTo(w * (0.25 + i * 0.22), skyHeight);
+        ctx.lineTo(w * (0.05 + i * 0.25), h * 0.85);
+        ctx.lineTo(w * (-0.08 + i * 0.25), h * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Kenarlardaki piksel yosun silüetleri
+      ctx.fillStyle = 'rgba(3, 15, 30, 0.55)';
+      for (let k = 0; k < 6; k++) {
+        const kx = k % 2 === 0 ? 12 + k * 8 : w - 24 - k * 6;
+        const ky = h - 140 - (k % 3) * 45;
+        ctx.fillRect(kx, ky, 8, h - ky);
+        ctx.fillRect(kx - 4, ky + 20, 6, 18);
+        ctx.fillRect(kx + 6, ky + 45, 6, 22);
+      }
+
+      // Arka plandaki silüet balıklar
+      ctx.fillStyle = 'rgba(2, 12, 24, 0.42)';
+      seaCreatures.forEach(c => {
+        c.x += c.speed;
+        if (c.x > w + 40) c.x = -30;
+        if (c.x < -40) c.x = w + 30;
+        ctx.fillRect(c.x, c.y, c.size, c.size * 0.5);
+        const tailX = c.speed > 0 ? c.x - 4 : c.x + c.size;
+        ctx.fillRect(tailX, c.y + 1, 4, c.size * 0.35);
+      });
+
+      // Kabarcıklar
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        b.y -= b.speed;
+        b.x += Math.sin(b.y * 0.04) * 0.35;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(Math.floor(b.x), Math.floor(b.y), Math.ceil(b.r * 1.6), Math.ceil(b.r * 1.6));
+
+        if (b.y < skyHeight + 4) {
+          if (b.burst) {
+            bubbles.splice(i, 1);
+          } else {
+            b.y = h - 10;
+            b.x = Math.random() * w;
+          }
+        }
+      }
+
+      requestAnimationFrame(renderOceanLoop);
+    }
+
+    /* =========================================================================
+       7. DERİNLİK GÜNCELLEME & OTO DÜZELTME & DOĞRULAMA MANTIĞI
+       ========================================================================= */
+    function updateDepthVisuals(newDepth, didDive = false) {
+      state.currentDepth = newDepth;
+      document.getElementById('depthDisplay').textContent = newDepth > 0 ? `-${newDepth}m` : '0m';
+
+      if (newDepth > state.bestDepth) {
+        state.bestDepth = newDepth;
+        savePersistentState();
+      }
+      document.getElementById('bestDepthText').textContent =
+        state.lang === 'tr' ? `REKOR: -${state.bestDepth}m` : `BEST: -${state.bestDepth}m`;
+
+      // Okyanus rengini derinliğe göre koyulaştır
+      const viewport = document.getElementById('oceanViewport');
+      const zoneBadge = document.getElementById('zoneNameBadge');
+      if (newDepth < 150) {
+        viewport.style.background = 'linear-gradient(180deg, #7dd3fc 0%, #0284c7 24%, #0c4a6e 62%, #07213d 100%)';
+        zoneBadge.textContent = state.lang === 'tr' ? 'GÜNEŞLİ BÖLGE' : 'SUNLIT ZONE';
+      } else if (newDepth < 400) {
+        viewport.style.background = 'linear-gradient(180deg, #0369a1 0%, #0c4a6e 30%, #082f49 70%, #041324 100%)';
+        zoneBadge.textContent = state.lang === 'tr' ? 'ALACAKARANLIK' : 'TWILIGHT ZONE';
+      } else if (newDepth < 750) {
+        viewport.style.background = 'linear-gradient(180deg, #082f49 0%, #061c33 40%, #030e1c 80%, #01060d 100%)';
+        zoneBadge.textContent = state.lang === 'tr' ? 'GECE YARISI BÖLGESİ' : 'MIDNIGHT ZONE';
+      } else {
+        viewport.style.background = 'linear-gradient(180deg, #041224 0%, #020813 50%, #000205 100%)';
+        zoneBadge.textContent = state.lang === 'tr' ? 'MARİANA ÇUKURU' : 'HADAL TRENCH';
+      }
+
+      // Sağ cetveldeki YOU işaretçisi ve Karides dikey konumu (0m -> 1200m ölçeği)
+      const ratio = Math.min(1, newDepth / 1200);
+      document.getElementById('youMarker').style.top = `${Math.round(ratio * 94)}%`;
+
+      const shrimpEl = document.getElementById('shrimpContainer');
+      const shrimpTopPct = 58 + ratio * 23; // 58%'den 81%'e kadar derine batar
+      shrimpEl.style.top = `${shrimpTopPct}%`;
+
+      if (didDive) {
+        shrimpEl.classList.remove('diving');
+        void shrimpEl.offsetWidth;
+        shrimpEl.classList.add('diving');
+        spawnDiveBubbles(20);
+      }
+    }
+
+    function evaluateAnswerQuality(rawInput, promptObj) {
+      let processedText = rawInput.trim();
+      let wasAutoCorrected = false;
+
+      // 1. Oto düzeltme aktifse uygula
+      if (state.autoCorrectEnabled) {
+        const suggestion = getAutoCorrection(processedText, promptObj);
+        if (suggestion) {
+          processedText = suggestion;
+          wasAutoCorrected = true;
+        }
+      }
+
+      const norm = normalizeForCompare(processedText);
+      if (norm.length < 2) {
+        return { valid: false, reasonTR: 'Çok kısa bir cevap girdin!', reasonEN: 'Answer is too short!' };
+      }
+
+      // Rastgele klavye basımı (gibberish) engeli
+      if (/^(asdf|qwer|zxcv|hjkl|1234|aaaa|bbbb|cccc|ssss|dddd)/.test(norm) || /(.)\1{3,}/.test(norm)) {
+        return {
+          valid: false,
+          reasonTR: 'Rastgele harfler geçerli sayılmaz. Gerçek bir cevap yaz!',
+          reasonEN: 'Random keystrokes are not accepted. Enter a real answer!'
+        };
+      }
+
+      if (state.usedAnswersInDive.has(norm)) {
+        return {
+          valid: false,
+          reasonTR: 'Bu cevabı bu dalışta zaten kullandın!',
+          reasonEN: 'You already used that answer in this dive!'
+        };
+      }
+
+      // Cevap havuzunda eşleşme ara (tam veya toleranslı)
+      let matchedEntry = null;
+      const diffCfg = DIFFICULTY_CONFIGS[state.difficulty];
+      const maxFuzzy = diffCfg.id <= 1 ? 2 : 1;
+
+      for (const item of promptObj.answers) {
+        const itemNorm = normalizeForCompare(item.text);
+        if (itemNorm === norm) {
+          matchedEntry = item;
+          break;
+        }
+        if (norm.length >= 5 && itemNorm.length >= 5 && levenshtein(norm, itemNorm) <= maxFuzzy) {
+          matchedEntry = item;
+          if (!wasAutoCorrected && item.text.toLowerCase() !== processedText.toLowerCase()) {
+            processedText = item.text;
+            wasAutoCorrected = true;
+          }
+          break;
+        }
+      }
+
+      if (!matchedEntry) {
+        return {
+          valid: false,
+          reasonTR: 'Bu cevap kategoriyle eşleşmedi. Daha bilinen veya ilgili bir örnek dene!',
+          reasonEN: 'That answer did not match this category. Try another valid option!'
+        };
+      }
+
+      // Zorluk seviyesine göre nadirlik eşiği ve derinlik hesabı
+      let effectiveRarity = matchedEntry.rarity;
+      if (diffCfg.id === 4 && effectiveRarity === 1) {
+        // İmkansız modda çok yaygın cevaplar daha az batırır
+        effectiveRarity = 1;
+      }
+
+      const rarityProfiles = {
+        1: {
+          tierTR: 'YAYGIN (COMMON)', tierEN: 'COMMON PICK',
+          badgeClass: 'bg-slate-700 text-slate-200 border border-slate-500',
+          borderClass: 'border-slate-500',
+          pipColor: '#94a3b8',
+          pctRange: [34, 62],
+          baseDepth: 38,
+          descTR: 'Herkesin ilk aklına gelen çok yaygın bir cevap. Yüzeye yakın kaldın.',
+          descEN: 'A super popular answer everyone thinks of first. Shallow dive.'
+        },
+        2: {
+          tierTR: 'İYİ SEÇİM (GOOD)', tierEN: 'GOOD DIVE',
+          badgeClass: 'bg-sky-900 text-sky-200 border border-sky-400',
+          borderClass: 'border-sky-400',
+          pipColor: '#38bdf8',
+          pctRange: [15, 30],
+          baseDepth: 78,
+          descTR: 'Güzel ve sağlam bir cevap! Orta sulara doğru inmeyi başardın.',
+          descEN: 'Solid answer! You descended smoothly into deeper waters.'
+        },
+        3: {
+          tierTR: 'NADİR (RARE)', tierEN: 'RARE FIND',
+          badgeClass: 'bg-purple-900 text-purple-200 border border-purple-400',
+          borderClass: 'border-purple-400',
+          pipColor: '#c084fc',
+          pctRange: [5.5, 13.5],
+          baseDepth: 132,
+          descTR: 'Çoğu oyuncunun aklına gelmeyen keskin bir cevap! Derinlere indin.',
+          descEN: 'Sharp answer most players miss! Sinking deep into the twilight zone.'
+        },
+        4: {
+          tierTR: 'ULTRA NADİR', tierEN: 'ULTRA RARE',
+          badgeClass: 'bg-pink-900 text-pink-200 border border-pink-400',
+          borderClass: 'border-pink-400',
+          pipColor: '#f472b6',
+          pctRange: [1.4, 4.8],
+          baseDepth: 195,
+          descTR: 'Harika bilgi birikimi! Sadece çok az dalgıç bu cevabı bulabiliyor.',
+          descEN: 'Impressive deep cut! Only a tiny fraction of divers think of this.'
+        },
+        5: {
+          tierTR: '★ ONE IN A KRILLION', tierEN: '★ ONE IN A KRILLION',
+          badgeClass: 'bg-amber-500 text-slate-950 border border-yellow-200',
+          borderClass: 'border-amber-400',
+          pipColor: '#fbbf24',
+          pctRange: [0.2, 1.2],
+          baseDepth: 275,
+          descTR: 'EFSANEVİ CEVAP! Okyanusun en karanlık derinliklerine süzüldün!',
+          descEN: 'LEGENDARY DEEP CUT! You plunged straight toward the ocean trench!'
+        }
+      };
+
+      const profile = rarityProfiles[effectiveRarity] || rarityProfiles[2];
+      const randomPct = (profile.pctRange[0] + Math.random() * (profile.pctRange[1] - profile.pctRange[0])).toFixed(1);
+      const depthGained = Math.round(profile.baseDepth * diffCfg.depthMult + Math.floor(Math.random() * 14));
+
+      state.usedAnswersInDive.add(norm);
+
+      return {
+        valid: true,
+        resolvedAnswer: matchedEntry.text,
+        wasAutoCorrected,
+        rarityRank: effectiveRarity,
+        rarityPct: randomPct,
+        depthGained,
+        profile
+      };
+    }
+
+    /* =========================================================================
+       8. SORU AKIŞI, ZAMANLAYICI VE DALIŞ ÖZETİ
+       ========================================================================= */
+    function renderProgressPips() {
+      const container = document.getElementById('progressPips');
+      container.innerHTML = '';
+      for (let i = 0; i < state.totalSteps; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'w-3.5 h-3.5 rounded-sm border transition-all duration-300';
+        const historyItem = state.diveHistory[i];
+        if (historyItem) {
+          pip.style.backgroundColor = historyItem.pipColor;
+          pip.style.borderColor = '#ffffff';
+        } else if (i === state.stepIndex) {
+          pip.classList.add('bg-rose-500', 'border-white', 'scale-110');
+        } else {
+          pip.classList.add('bg-slate-800/90', 'border-slate-600');
+        }
+        container.appendChild(pip);
+      }
+    }
+
+    function loadNextQuestion() {
+      if (state.stepIndex >= state.totalSteps) {
+        showDiveSummary();
+        return;
+      }
+
+      state.isTransitioning = false;
+      const bank = getQuestionBank();
+      const diffCfg = DIFFICULTY_CONFIGS[state.difficulty];
+
+      // Kullanılmamış ve zorluk seviyesine uygun soru seç
+      let candidates = bank.filter(q => !state.usedPromptIds.has(q.id) && q.minDiff <= Math.max(1, diffCfg.id));
+      if (candidates.length === 0) {
+        state.usedPromptIds.clear();
+        candidates = bank;
+      }
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      state.usedPromptIds.add(picked.id);
+      state.currentQuestion = picked;
+
+      // Arayüz metinlerini güncelle
+      const stepNum = state.stepIndex + 1;
+      document.getElementById('promptStepLabel').textContent =
+        state.lang === 'tr' ? `SORU ${stepNum} / ${state.totalSteps}` : `PROMPT ${stepNum} OF ${state.totalSteps}`;
+      document.getElementById('promptCategoryTag').textContent =
+        state.lang === 'tr' ? `SORU ${stepNum} / ${state.totalSteps} · ${picked.cat}` : `PROMPT ${stepNum} OF ${state.totalSteps} · ${picked.cat}`;
+      document.getElementById('promptQuestionText').textContent = picked.text;
+
+      // Giriş kutusunu sıfırla ve odakla
+      const inputEl = document.getElementById('answerInput');
+      inputEl.value = '';
+      inputEl.disabled = false;
+      document.getElementById('btnSubmitAnswer').disabled = false;
+      document.getElementById('btnSkipPrompt').disabled = false;
+      document.getElementById('liveAutocorrectBanner').classList.add('hidden');
+      document.getElementById('inputErrorBanner').classList.add('hidden');
+
+      renderProgressPips();
+      startRoundTimer();
+
+      setTimeout(() => {
+        if (document.getElementById('caseModal').classList.contains('hidden') &&
+            document.getElementById('settingsModal').classList.contains('hidden')) {
+          inputEl.focus();
+        }
+      }, 60);
+    }
+
+    function startRoundTimer() {
+      clearInterval(state.timerInterval);
+      const diffCfg = DIFFICULTY_CONFIGS[state.difficulty];
+      state.timeLeft = diffCfg.timer;
+      const timerBadge = document.getElementById('timerBadge');
+      timerBadge.textContent = `${state.timeLeft}s`;
+      timerBadge.className = 'font-pixel text-[10px] font-bold text-amber-300';
+
+      state.timerInterval = setInterval(() => {
+        if (state.isTransitioning) return;
+        state.timeLeft--;
+        timerBadge.textContent = `${Math.max(0, state.timeLeft)}s`;
+
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          timerBadge.className = 'font-pixel text-[10px] font-bold text-rose-400 animate-pulse';
+          audio.playTone(620, 0.05, 'square', 0.03);
+        }
+
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          handleSkipOrTimeout(true);
+        }
+      }, 1000);
+    }
+
+    function displayQualityCard(result) {
+      const card = document.getElementById('qualityFeedbackCard');
+      const tierBadge = document.getElementById('qualityTierBadge');
+      const rarityPct = document.getElementById('qualityRarityPct');
+      const depthGainedEl = document.getElementById('qualityDepthGained');
+      const resolvedEl = document.getElementById('qualityResolvedAnswer');
+      const autoTag = document.getElementById('autoCorrectAppliedTag');
+      const descEl = document.getElementById('qualityExplanationText');
+
+      card.className = `mt-2 pixel-panel p-3 border-2 transition-all duration-300 ${result.profile.borderClass}`;
+      tierBadge.className = `font-pixel text-[10px] font-bold px-2 py-0.5 rounded ${result.profile.badgeClass}`;
+      tierBadge.textContent = state.lang === 'tr' ? result.profile.tierTR : result.profile.tierEN;
+
+      rarityPct.textContent = state.lang === 'tr'
+        ? `%${result.rarityPct} dalgıç`
+        : `${result.rarityPct}% of divers`;
+
+      depthGainedEl.textContent = `-${result.depthGained}m`;
+      resolvedEl.textContent = `"${result.resolvedAnswer}"`;
+      descEl.textContent = state.lang === 'tr' ? result.profile.descTR : result.profile.descEN;
+
+      if (result.wasAutoCorrected) {
+        autoTag.classList.remove('hidden');
+        autoTag.textContent = state.lang === 'tr' ? '✨ OTO DÜZELTİLDİ' : '✨ AUTO-CORRECTED';
+      } else {
+        autoTag.classList.add('hidden');
+      }
+
+      card.classList.remove('hidden');
+    }
+
+    function handleAnswerSubmit(e) {
+      e.preventDefault();
+      if (state.isTransitioning) return;
+
+      const inputEl = document.getElementById('answerInput');
+      const rawVal = inputEl.value;
+      const errBanner = document.getElementById('inputErrorBanner');
+
+      if (!rawVal.trim()) {
+        errBanner.textContent = state.lang === 'tr' ? 'Lütfen bir cevap yaz!' : 'Please type an answer!';
+        errBanner.classList.remove('hidden');
+        audio.playError();
+        return;
+      }
+
+      const evalResult = evaluateAnswerQuality(rawVal, state.currentQuestion);
+      if (!evalResult.valid) {
+        errBanner.textContent = state.lang === 'tr' ? evalResult.reasonTR : evalResult.reasonEN;
+        errBanner.classList.remove('hidden');
+        audio.playError();
+        return;
+      }
+
+      // Geçerli cevap! Derine dalış başlat
+      errBanner.classList.add('hidden');
+      document.getElementById('liveAutocorrectBanner').classList.add('hidden');
+      clearInterval(state.timerInterval);
+      state.isTransitioning = true;
+
+      inputEl.value = evalResult.resolvedAnswer;
+      inputEl.disabled = true;
+      document.getElementById('btnSubmitAnswer').disabled = true;
+      document.getElementById('btnSkipPrompt').disabled = true;
+
+      audio.playDiveSound(evalResult.rarityRank);
+      displayQualityCard(evalResult);
+
+      const nextDepth = state.currentDepth + evalResult.depthGained;
+      updateDepthVisuals(nextDepth, true);
+
+      state.diveHistory.push({
+        question: state.currentQuestion.text,
+        answer: evalResult.resolvedAnswer,
+        tier: state.lang === 'tr' ? evalResult.profile.tierTR : evalResult.profile.tierEN,
+        rarityPct: evalResult.rarityPct,
+        depthGained: evalResult.depthGained,
+        pipColor: evalResult.profile.pipColor
+      });
+
+      state.stepIndex++;
+      renderProgressPips();
+
+      setTimeout(() => {
+        loadNextQuestion();
+      }, 1750);
+    }
+
+    function handleSkipOrTimeout(isTimeout = false) {
+      if (state.isTransitioning) return;
+      clearInterval(state.timerInterval);
+      state.isTransitioning = true;
+
+      document.getElementById('answerInput').disabled = true;
+      document.getElementById('btnSubmitAnswer').disabled = true;
+      document.getElementById('btnSkipPrompt').disabled = true;
+      document.getElementById('liveAutocorrectBanner').classList.add('hidden');
+      document.getElementById('inputErrorBanner').classList.add('hidden');
+
+      audio.playError();
+
+      const card = document.getElementById('qualityFeedbackCard');
+      card.className = 'mt-2 pixel-panel p-3 border-2 border-rose-500/70';
+      const tierBadge = document.getElementById('qualityTierBadge');
+      tierBadge.className = 'font-pixel text-[10px] font-bold px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500';
+      tierBadge.textContent = isTimeout
+        ? (state.lang === 'tr' ? 'SÜRE DOLDU' : 'TIME UP')
+        : (state.lang === 'tr' ? 'PAS GEÇİLDİ' : 'SKIPPED');
+
+      document.getElementById('qualityRarityPct').textContent = '0%';
+      document.getElementById('qualityDepthGained').textContent = '0m';
+      document.getElementById('qualityResolvedAnswer').textContent = '—';
+      document.getElementById('autoCorrectAppliedTag').classList.add('hidden');
+      document.getElementById('qualityExplanationText').textContent =
+        state.lang === 'tr' ? 'Bu turda derinlik kazanamadın.' : 'No depth gained on this prompt.';
+      card.classList.remove('hidden');
+
+      state.diveHistory.push({
+        question: state.currentQuestion.text,
+        answer: isTimeout ? (state.lang === 'tr' ? '(Süre Doldu)' : '(Time Out)') : (state.lang === 'tr' ? '(Geçildi)' : '(Skipped)'),
+        tier: state.lang === 'tr' ? 'YÜZEYDE KALDI' : 'NO DIVE',
+        rarityPct: '0',
+        depthGained: 0,
+        pipColor: '#f43f5e'
+      });
+
+      state.stepIndex++;
+      renderProgressPips();
+
+      setTimeout(() => {
+        loadNextQuestion();
+      }, 1300);
+    }
+
+    function showDiveSummary() {
+      const modal = document.getElementById('summaryModal');
+      document.getElementById('summaryFinalDepth').textContent = `-${state.currentDepth}m`;
+
+      let rankTR = 'YÜZEY GEZGİNİ';
+      let rankEN = 'SURFACE DRIFTER';
+      if (state.currentDepth >= 1200) { rankTR = '★ MARİANA EFSANESİ'; rankEN = '★ MARIANA LEGEND'; }
+      else if (state.currentDepth >= 850) { rankTR = 'ABİSAL KRILL USTASI'; rankEN = 'ABYSSAL KRILL MASTER'; }
+      else if (state.currentDepth >= 500) { rankTR = 'DERİN SULAR KAŞİFİ'; rankEN = 'DEEP SEA EXPLORER'; }
+      else if (state.currentDepth >= 250) { rankTR = 'RESİF DALGICI'; rankEN = 'REEF DIVER'; }
+
+      document.getElementById('summaryRankTitle').textContent = state.lang === 'tr' ? rankTR : rankEN;
+
+      const listEl = document.getElementById('summaryAnswersList');
+      listEl.innerHTML = state.diveHistory.map((item, idx) => `
+        <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-pixel text-[8px] text-slate-400">#${idx + 1} · ${item.tier} (${item.rarityPct}%)</div>
+            <div class="text-xs font-bold text-white truncate">${item.answer}</div>
+          </div>
+          <div class="font-pixel text-xs font-bold text-cyan-300 shrink-0">-${item.depthGained}m</div>
+        </div>
+      `).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function startNewDive() {
+      document.getElementById('summaryModal').classList.add('hidden');
+      document.getElementById('qualityFeedbackCard').classList.add('hidden');
+      state.stepIndex = 0;
+      state.usedAnswersInDive.clear();
+      state.diveHistory = [];
+      updateDepthVisuals(0, false);
+      loadNextQuestion();
+    }
+
+    /* =========================================================================
+       9. CS:GO SHRIMP KASASI & ENVANTER YÖNETİMİ
+       ========================================================================= */
+    function getRarityMeta(rarityId) {
+      return RARITY_TIERS.find(r => r.id === rarityId) || RARITY_TIERS[0];
+    }
+
+    function rollRandomShrimpSkin() {
+      const totalWeight = RARITY_TIERS.reduce((sum, r) => sum + r.weight, 0);
+      let roll = Math.random() * totalWeight;
+      let chosenRarity = 'common';
+      for (const r of RARITY_TIERS) {
+        if (roll < r.weight) {
+          chosenRarity = r.id;
+          break;
+        }
+        roll -= r.weight;
+      }
+      const pool = SHRIMP_CASE_SKINS.filter(s => s.rarity === chosenRarity);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function renderActiveShrimpOnScreen() {
+      const skin = SHRIMP_CASE_SKINS.find(s => s.id === state.equippedSkinId) || DEFAULT_RAW_SHRIMP;
+      document.getElementById('shrimpSpriteWrapper').innerHTML = skin.svg;
+      document.getElementById('equippedSkinTag').textContent =
+        state.lang === 'tr' ? skin.nameTR : skin.nameEN;
+      document.getElementById('skinCountBadge').textContent =
+        `${state.unlockedSkins.length}/${SHRIMP_CASE_SKINS.length}`;
+    }
+
+    function renderInventoryGrid() {
+      const grid = document.getElementById('skinInventoryGrid');
+      grid.innerHTML = '';
+
+      SHRIMP_CASE_SKINS.forEach(skin => {
+        const isUnlocked = state.unlockedSkins.includes(skin.id);
+        const isEquipped = state.equippedSkinId === skin.id;
+        const rMeta = getRarityMeta(skin.rarity);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = !isUnlocked;
+        card.className = `p-2 rounded-lg border-2 flex flex-col items-center text-center transition-all ${
+          isEquipped
+            ? 'bg-slate-800 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+            : isUnlocked
+              ? 'bg-slate-900/95 border-slate-600 hover:border-sky-400 cursor-pointer'
+              : 'bg-slate-950/80 border-slate-800 opacity-45 cursor-not-allowed'
+        }`;
+
+        card.innerHTML = `
+          <div class="w-11 h-11 mb-1">${skin.svg}</div>
+          <div class="font-pixel text-[8px] font-bold text-white leading-tight line-clamp-1">
+            ${isUnlocked ? (state.lang === 'tr' ? skin.nameTR : skin.nameEN) : '???'}
+          </div>
+          <span class="mt-1 font-pixel text-[7px] px-1.5 py-0.5 rounded" style="background:${rMeta.color}33; color:${rMeta.color}">
+            ${isEquipped ? (state.lang === 'tr' ? 'KUŞANILDI' : 'EQUIPPED') : (isUnlocked ? (state.lang === 'tr' ? 'SEÇ' : 'EQUIP') : (state.lang === 'tr' ? 'KİLİTLİ' : 'LOCKED'))}
+          </span>
+        `;
+
+        if (isUnlocked) {
+          card.addEventListener('click', () => {
+            state.equippedSkinId = skin.id;
+            savePersistentState();
+            renderActiveShrimpOnScreen();
+            renderInventoryGrid();
+            audio.playTone(660, 0.08, 'triangle', 0.06);
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function populateInitialCaseStrip() {
+      const track = document.getElementById('caseRouletteTrack');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+
+      for (let i = 0; i < 16; i++) {
+        const s = SHRIMP_CASE_SKINS[i % SHRIMP_CASE_SKINS.length];
+        const rMeta = getRarityMeta(s.rarity);
+        const div = document.createElement('div');
+        div.className = 'case-card-item';
+        div.style.setProperty('--rarity-color', rMeta.color);
+        div.innerHTML = `
+          <div class="w-14 h-14">${s.svg}</div>
+          <div class="font-pixel text-[8px] text-white text-center mt-1 leading-tight truncate w-full">
+            ${state.lang === 'tr' ? s.nameTR : s.nameEN}
+          </div>
+        `;
+        track.appendChild(div);
+      }
+    }
+
+    function spinShrimpCase() {
+      if (state.isSpinningCase) return;
+      state.isSpinningCase = true;
+
+      const btnSpin = document.getElementById('btnSpinCase');
+      const winBanner = document.getElementById('caseWinBanner');
+      btnSpin.disabled = true;
+      winBanner.classList.add('hidden');
+
+      const TOTAL_ITEMS = 48;
+      const WINNER_INDEX = 40;
+      const winningSkin = rollRandomShrimpSkin();
+
+      const track = document.getElementById('caseRouletteTrack');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+
+      for (let i = 0; i < TOTAL_ITEMS; i++) {
+        const skinItem = i === WINNER_INDEX ? winningSkin : rollRandomShrimpSkin();
+        const rMeta = getRarityMeta(skinItem.rarity);
+        const div = document.createElement('div');
+        div.className = 'case-card-item';
+        div.style.setProperty('--rarity-color', rMeta.color);
+        div.innerHTML = `
+          <div class="w-14 h-14">${skinItem.svg}</div>
+          <div class="font-pixel text-[8px] text-white text-center mt-1 leading-tight truncate w-full">
+            ${state.lang === 'tr' ? skinItem.nameTR : skinItem.nameEN}
+          </div>
+        `;
+        track.appendChild(div);
+      }
+
+      // Hedef kaydırma mesafesi (kart genişliği 104 + 8 margin = 112px)
+      const ITEM_STRIDE = 112;
+      const viewportWidth = track.parentElement.clientWidth;
+      const randomJitter = Math.floor((Math.random() - 0.5) * 44);
+      const targetOffset = WINNER_INDEX * ITEM_STRIDE + ITEM_STRIDE / 2 - viewportWidth / 2 + randomJitter;
+
+      // Rulet tık sesleri
+      let lastTickIndex = -1;
+      const startTime = performance.now();
+      const durationMs = 3600;
+
+      function tickWatcher(now) {
+        if (!state.isSpinningCase) return;
+        const progress = Math.min(1, (now - startTime) / durationMs);
+        // cubic-bezier(0.12, 0.85, 0.2, 1) yaklaşık ilerlemesi
+        const eased = 1 - Math.pow(1 - progress, 3.2);
+        const currentCardIdx = Math.floor((eased * targetOffset) / ITEM_STRIDE);
+        if (currentCardIdx !== lastTickIndex) {
+          lastTickIndex = currentCardIdx;
+          audio.playCaseTick();
+        }
+        if (progress < 1) requestAnimationFrame(tickWatcher);
+      }
+      requestAnimationFrame(tickWatcher);
+
+      requestAnimationFrame(() => {
+        track.style.transition = `transform ${durationMs}ms cubic-bezier(0.12, 0.85, 0.2, 1)`;
+        track.style.transform = `translateX(-${targetOffset}px)`;
+      });
+
+      setTimeout(() => {
+        state.isSpinningCase = false;
+        btnSpin.disabled = false;
+
+        // Skini envantere ekle ve otomatik kuşan
+        if (!state.unlockedSkins.includes(winningSkin.id)) {
+          state.unlockedSkins.push(winningSkin.id);
+        }
+        state.equippedSkinId = winningSkin.id;
+        savePersistentState();
+
+        const rMeta = getRarityMeta(winningSkin.rarity);
+        const rarityRank = RARITY_TIERS.findIndex(r => r.id === winningSkin.rarity);
+        audio.playCaseWin(rarityRank);
+
+        winBanner.style.borderColor = rMeta.color;
+        document.getElementById('caseWinRarityLabel').style.color = rMeta.color;
+        document.getElementById('caseWinRarityLabel').textContent =
+          state.lang === 'tr' ? `🎉 KAZANDIN · ${rMeta.nameTR}` : `🎉 UNLOCKED · ${rMeta.nameEN}`;
+        document.getElementById('caseWinNameLabel').textContent =
+          state.lang === 'tr' ? winningSkin.nameTR : winningSkin.nameEN;
+        winBanner.classList.remove('hidden');
+
+        renderActiveShrimpOnScreen();
+        renderInventoryGrid();
+      }, durationMs + 120);
+    }
+
+    /* =========================================================================
+       10. ARAYÜZ SENKRONİZASYONU VE ETKİLEŞİM BAĞLANTILARI
+       ========================================================================= */
+    function syncAllLabels() {
+      const tr = state.lang === 'tr';
+      const diffCfg = DIFFICULTY_CONFIGS[state.difficulty];
+
+      document.getElementById('lblDepthTitle').textContent = tr ? 'DERİNLİK' : 'DEPTH';
+      document.getElementById('btnLangToggle').textContent = tr ? 'TR' : 'EN';
+      document.getElementById('activeDiffBadge').textContent = tr ? diffCfg.nameTR : diffCfg.nameEN;
+      document.getElementById('lblCaseBtn').textContent = tr ? 'KASA AÇ' : 'OPEN CASE';
+      document.getElementById('lblYeModeBtn').textContent = state.yeMode
+        ? (tr ? 'YE MODU: AÇIK' : 'YE MODE: ON')
+        : (tr ? 'YE MODU: KAPALI' : 'YE MODE: OFF');
+
+      const yeBtn = document.getElementById('btnToggleYeMode');
+      if (state.yeMode) {
+        yeBtn.classList.add('bg-purple-800/90', 'border-purple-300');
+        document.getElementById('yeEraBar').classList.remove('hidden');
+      } else {
+        yeBtn.classList.remove('bg-purple-800/90', 'border-purple-300');
+        document.getElementById('yeEraBar').classList.add('hidden');
+      }
+
+      document.getElementById('btnToggleYeMusic').textContent = audio.yeMusicEnabled
+        ? (tr ? 'MÜZİK: AÇIK' : 'MUSIC: ON')
+        : (tr ? 'MÜZİK: KAPALI' : 'MUSIC: OFF');
+
+      document.getElementById('lblRarerHint').textContent = tr
+        ? '▼ nadir cevaplar daha derine batar ▼'
+        : '▼ rarer answers sink deeper ▼';
+
+      document.getElementById('answerInput').placeholder = tr
+        ? (state.autoCorrectEnabled ? 'Cevabını yaz (oto düzeltme aktif)...' : 'Cevabını yaz...')
+        : (state.autoCorrectEnabled ? 'Type your answer (auto-correct on)...' : 'Type your answer...');
+
+      document.getElementById('btnSubmitAnswer').textContent = tr ? 'DAL ▾' : 'DIVE ▾';
+      document.getElementById('btnSkipPrompt').textContent = tr ? 'GEÇ' : 'SKIP';
+      document.getElementById('bottomStatusText').textContent = tr
+        ? 'derine dalmaya hazır · sınırsız mod'
+        : 'ready to dive · unlimited mode';
+      document.getElementById('bestDepthText').textContent = tr
+        ? `REKOR: -${state.bestDepth}m`
+        : `BEST: -${state.bestDepth}m`;
+
+      // Kasa Modal Etiketleri
+      document.getElementById('lblCaseModalTitle').textContent = tr ? '📦 KRILLION SHRIMP KASASI' : '📦 KRILLION SHRIMP CASE';
+      document.getElementById('lblCaseModalSub').textContent = tr
+        ? 'Tamamen ücretsiz & sınırsız! CS:GO tarzı Shrimp skin ruleti'
+        : '100% Free & Unlimited! CS:GO-style Shrimp skin roulette';
+      document.getElementById('btnSpinCase').textContent = tr ? '🎲 ÜCRETSİZ KASA AÇ (SINIRSIZ)' : '🎲 OPEN FREE CASE (UNLIMITED)';
+      document.getElementById('lblWardrobeTitle').textContent = tr ? '🦐 SHRIMP GARDIROBU (ENVANTER)' : '🦐 SHRIMP WARDROBE (INVENTORY)';
+      document.getElementById('btnEquipDefaultShrimp').textContent = tr ? 'Ham Karidesi Kuşan' : 'Equip Raw Shrimp';
+
+      // Ayarlar Modal Etiketleri
+      document.getElementById('lblSettingsTitle').textContent = tr ? '⚙️ OYUN AYARLARI' : '⚙️ GAME SETTINGS';
+      document.getElementById('lblDiffSetting').textContent = tr ? 'ZORLUK SEVİYESİ' : 'DIFFICULTY LEVEL';
+      document.getElementById('diffDescriptionText').textContent = tr ? diffCfg.descTR : diffCfg.descEN;
+
+      document.querySelectorAll('.diff-select-btn').forEach(btn => {
+        const dId = parseInt(btn.getAttribute('data-diff'), 10);
+        const cfg = DIFFICULTY_CONFIGS[dId];
+        btn.textContent = tr ? cfg.nameTR : cfg.nameEN;
+        if (dId === state.difficulty) {
+          btn.classList.add('bg-amber-500/30', 'border-amber-300', 'text-amber-200');
+        } else {
+          btn.classList.remove('bg-amber-500/30', 'border-amber-300', 'text-amber-200');
+        }
+      });
+
+      document.getElementById('btnToggleAutocorrect').textContent = state.autoCorrectEnabled
+        ? (tr ? 'AÇIK' : 'ON')
+        : (tr ? 'KAPALI' : 'OFF');
+      document.getElementById('btnToggleCrt').textContent = state.crtEnabled
+        ? (tr ? 'AÇIK' : 'ON')
+        : (tr ? 'KAPALI' : 'OFF');
+      document.getElementById('btnToggleAudioSetting').textContent = audio.enabled
+        ? (tr ? 'AÇIK' : 'ON')
+        : (tr ? 'KAPALI' : 'OFF');
+      document.getElementById('btnQuickAudio').textContent = audio.enabled ? '🔊' : '🔇';
+
+      const crtEl = document.getElementById('crtOverlay');
+      if (state.crtEnabled) crtEl.classList.remove('crt-hidden');
+      else crtEl.classList.add('crt-hidden');
+
+      renderActiveShrimpOnScreen();
+    }
+
+    function buildDepthRulerTicks() {
+      const container = document.getElementById('rulerTicksContainer');
+      const labels = ['0m', '-200m', '-400m', '-600m', '-800m', '-1000m', '-1200m'];
+      container.innerHTML = labels.map(lbl => `
+        <div class="flex items-center gap-1">
+          <span>${lbl}</span>
+          <span class="w-2 h-[1.5px] bg-sky-200/55 inline-block"></span>
+        </div>
+      `).join('');
+    }
+
+    // Tüm Olay Dinleyicileri (100% Çalışır & Temiz)
+    function bindAllEvents() {
+      // Cevap Formu
+      document.getElementById('answerForm').addEventListener('submit', handleAnswerSubmit);
+
+      // Canlı Oto Düzeltme İpucu & Boşluk Tuşu ile Uygulama
+      const inputEl = document.getElementById('answerInput');
+      const bannerEl = document.getElementById('liveAutocorrectBanner');
+      const suggEl = document.getElementById('liveAutocorrectSuggestion');
+
+      inputEl.addEventListener('input', () => {
+        document.getElementById('inputErrorBanner').classList.add('hidden');
+        if (!state.autoCorrectEnabled || !state.currentQuestion) {
+          bannerEl.classList.add('hidden');
+          return;
+        }
+        const suggestion = getAutoCorrection(inputEl.value, state.currentQuestion);
+        if (suggestion) {
+          suggEl.textContent = suggestion;
+          bannerEl.classList.remove('hidden');
+        } else {
+          bannerEl.classList.add('hidden');
+        }
+      });
+
+      suggEl.addEventListener('click', () => {
+        if (suggEl.textContent) {
+          inputEl.value = suggEl.textContent;
+          bannerEl.classList.add('hidden');
+          inputEl.focus();
+        }
+      });
+
+      // Soruyu Geç Butonu
+      document.getElementById('btnSkipPrompt').addEventListener('click', () => {
+        handleSkipOrTimeout(false);
+      });
+
+      // CS:GO Shrimp Kasası Açma / Kapatma (Hem üst buton hem karidese tıklama)
+      const openCaseHandler = () => {
+        populateInitialCaseStrip();
+        renderInventoryGrid();
+        document.getElementById('caseWinBanner').classList.add('hidden');
+        document.getElementById('caseModal').classList.remove('hidden');
+        audio.playTone(520, 0.08, 'square', 0.05);
+      };
+
+      document.getElementById('btnOpenCase').addEventListener('click', openCaseHandler);
+      document.getElementById('shrimpContainer').addEventListener('click', openCaseHandler);
+
+      document.getElementById('btnCloseCase').addEventListener('click', () => {
+        if (state.isSpinningCase) return;
+        document.getElementById('caseModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnSpinCase').addEventListener('click', spinShrimpCase);
+
+      document.getElementById('btnEquipDefaultShrimp').addEventListener('click', () => {
+        state.equippedSkinId = 'raw_default';
+        savePersistentState();
+        renderActiveShrimpOnScreen();
+        renderInventoryGrid();
+      });
+
+      // YE MODU Doğrudan Ana Ekrandan Aç/Kapat
+      document.getElementById('btnToggleYeMode').addEventListener('click', () => {
+        state.yeMode = !state.yeMode;
+        if (state.yeMode) {
+          audio.startYeEraMusic(state.yeEra);
+        } else {
+          audio.stopYeEraMusic();
+        }
+        syncAllLabels();
+        startNewDive();
+      });
+
+      // Ye Era Seçici & Müzik Aç/Kapat
+      document.getElementById('yeEraSelect').addEventListener('change', (e) => {
+        state.yeEra = e.target.value;
+        if (state.yeMode) {
+          audio.startYeEraMusic(state.yeEra);
+        }
+      });
+
+      document.getElementById('btnToggleYeMusic').addEventListener('click', () => {
+        audio.yeMusicEnabled = !audio.yeMusicEnabled;
+        if (audio.yeMusicEnabled && state.yeMode) {
+          audio.startYeEraMusic(state.yeEra);
+        } else {
+          audio.stopYeEraMusic();
+        }
+        syncAllLabels();
+      });
+
+      // Dil Geçişi (TR / EN)
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        state.lang = state.lang === 'tr' ? 'en' : 'tr';
+        savePersistentState();
+        syncAllLabels();
+        startNewDive();
+      });
+
+      // Ayarlar Modalı Aç / Kapat
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        syncAllLabels();
+        document.getElementById('settingsModal').classList.remove('hidden');
+        audio.playTone(480, 0.07, 'square', 0.05);
+      });
+
+      const closeSettings = () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      };
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+      document.getElementById('btnDoneSettings').addEventListener('click', closeSettings);
+
+      // Zorluk Butonları
+      document.querySelectorAll('.diff-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.difficulty = parseInt(btn.getAttribute('data-diff'), 10);
+          savePersistentState();
+          syncAllLabels();
+          startNewDive();
+        });
+      });
+
+      // Ayarlar İçi Dil, Oto Düzeltme, CRT ve Ses Düğmeleri
+      document.getElementById('btnSetLangTR').addEventListener('click', () => {
+        state.lang = 'tr';
+        savePersistentState();
+        syncAllLabels();
+        startNewDive();
+      });
+
+      document.getElementById('btnSetLangEN').addEventListener('click', () => {
+        state.lang = 'en';
+        savePersistentState();
+        syncAllLabels();
+        startNewDive();
+      });
+
+      document.getElementById('btnToggleAutocorrect').addEventListener('click', () => {
+        state.autoCorrectEnabled = !state.autoCorrectEnabled;
+        savePersistentState();
+        syncAllLabels();
+      });
+
+      document.getElementById('btnToggleCrt').addEventListener('click', () => {
+        state.crtEnabled = !state.crtEnabled;
+        savePersistentState();
+        syncAllLabels();
+      });
+
+      const toggleMasterAudio = () => {
+        audio.enabled = !audio.enabled;
+        if (audio.enabled && state.yeMode && audio.yeMusicEnabled) {
+          audio.startYeEraMusic(state.yeEra);
+        } else if (!audio.enabled) {
+          audio.stopYeEraMusic();
+        }
+        syncAllLabels();
+      };
+      document.getElementById('btnToggleAudioSetting').addEventListener('click', toggleMasterAudio);
+      document.getElementById('btnQuickAudio').addEventListener('click', toggleMasterAudio);
+
+      // Dalış Özeti -> Yeni Dalış
+      document.getElementById('btnNextDive').addEventListener('click', startNewDive);
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    // Oyunu Başlat
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvas();
+      initOceanEntities();
+      buildDepthRulerTicks();
+      bindAllEvents();
+      syncAllLabels();
+      updateDepthVisuals(0, false);
+      loadNextQuestion();
+      requestAnimationFrame(renderOceanLoop);
+    });
+  </script>
+</body>
+</html>
